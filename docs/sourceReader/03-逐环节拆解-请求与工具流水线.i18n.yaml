@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for 03-逐环节拆解-请求与工具流水线.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/sourceReader/03-逐环节拆解-请求与工具流水线.md
+/:
+  en: 4cccc525ae272d39
+  zh: 4cccc525ae272d39
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed:
+  en: 0318a7453fa91250
+  zh: 8c8d2d839ffc8c0c
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/1-summary-first:
+  en: 63ec05a1ccef8f79
+  zh: 03781178eb422214
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/2-the-full-chain-of-request-assembly:
+  en: 8b514fffc3ba64f3
+  zh: 05bd89bc4cb50f8f
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/2-the-full-chain-of-request-assembly/2-1-capture-stage-toolstep-freezes:
+  en: f5a0fb5d5955f98c
+  zh: a9e6e6b9e834b260
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/2-the-full-chain-of-request-assembly/2-2-assembly-stage-systemprompt-assemble:
+  en: 0d5f56c24b6302c9
+  zh: 38dd2f65914be2ff
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/2-the-full-chain-of-request-assembly/2-3-freeze-stage-buildrequest-and-request-header:
+  en: 11c841d8884aad12
+  zh: aab286b5e99918f7
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/2-the-full-chain-of-request-assembly/2-4-preparing-the-call-preparecall-binds-the-adapter:
+  en: e98a77758c0e788e
+  zh: 57823b1a2ff9a67c
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/3-tool-execution-pipeline-function-by-function:
+  en: e0a3ace4cc9906df
+  zh: 7d2c54a5286f099c
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/3-tool-execution-pipeline-function-by-function/3-1-resolution-and-declaration-check:
+  en: a57af6c693a93fe0
+  zh: bfffa145e94ea374
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/3-tool-execution-pipeline-function-by-function/3-2-concurrency-adjudication:
+  en: 224c599c232c3a58
+  zh: 1df2ec13066a8145
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/3-tool-execution-pipeline-function-by-function/3-3-cancellation-semantics:
+  en: f67a512d96701d50
+  zh: 0c9543624da783d5
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/3-tool-execution-pipeline-function-by-function/3-4-result-finalization:
+  en: b3fafe44cb72608b
+  zh: 01197f54eb9d41ad
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/4-three-non-trivial-scenarios:
+  en: 114a2b3542cd497b
+  zh: 27fa3f1bf41b58d0
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/5-boundaries-and-verification:
+  en: e4a5af5eb7034450
+  zh: 16de928d27725bb5
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/6-expected-errors:
+  en: 6133b0ec956105c6
+  zh: a4cabfc76bce87f4
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/7-implicit-knowledge-what-you-must-know-to-read-this-code:
+  en: a3afc14afc633b7d
+  zh: 8f8191db01e84b4d
+/03-stage-by-stage-breakdown-how-requests-are-assembled-and-how-tools-are-scheduled-and-executed/8-file-index-what-this-article-references:
+  en: d33709a52b530092
+  zh: 4f59b2aab4bc6d8a

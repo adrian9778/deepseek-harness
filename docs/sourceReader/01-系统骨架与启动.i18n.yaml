@@ -1,0 +1,52 @@
+# Bilingual-pair consistency record for 01-系统骨架与启动.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/sourceReader/01-系统骨架与启动.md
+/:
+  en: 4cccc525ae272d39
+  zh: 4cccc525ae272d39
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled:
+  en: 6cf1f550f9ccda6c
+  zh: 01173c3786b2ef2f
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/1-summary-what-this-codebase-is:
+  en: 954d30c5e4d7c688
+  zh: 72a2bd5b372dc538
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/2-lock-down-the-vocabulary-first-required-reading-before-the-code:
+  en: 60e4f0861ab6b5e9
+  zh: b29ea1572de54755
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/3-production-view-where-a-dsh-process-comes-from:
+  en: 9df90e23e7f69f83
+  zh: d7e890a29613e087
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/3-production-view-where-a-dsh-process-comes-from/3-1-the-only-startup-entry-point-the-profile:
+  en: 71fba8ba3040e14d
+  zh: 09e0d284aa43ec40
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/3-production-view-where-a-dsh-process-comes-from/3-2-how-the-desktop-embeds-this:
+  en: 94a20394a8e2365b
+  zh: 239356b9b74e8b5b
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/4-startup-code-path-from-the-command-line-to-the-plugin-tree:
+  en: 3219103293f9a5d3
+  zh: ad4c665c0cefcbac
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/4-startup-code-path-from-the-command-line-to-the-plugin-tree/4-1-the-startup-chain:
+  en: 6822aa165916f8a2
+  zh: 9b6319f0a32e5bc4
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/5-core-package-skeleton-the-roles-on-the-main-path:
+  en: ff6e5018a37f9e81
+  zh: 8bfbb815c4539927
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/6-the-main-path-in-one-sentence-how-a-user-message-becomes-a-model-response:
+  en: 0f1d94a67032e4a9
+  zh: 21137a3a2bf27cb1
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/7-configuration-patches-and-hot-reload-change-behavior-without-changing-code:
+  en: 7004d446343ee342
+  zh: d8a54af95df21f82
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/8-boundaries-and-verification-how-to-prove-this-reading-is-right:
+  en: b1de97d5f9d4ee0c
+  zh: 1dd592881731ed45
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/9-common-error-expectations-beginner-traps:
+  en: 347a2beb8357dfa0
+  zh: 8c5d17420922eb1e
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/10-implicit-knowledge-rules-not-written-in-code-that-decide-success-or-failure:
+  en: 91f7dc04d9155c85
+  zh: dae5f7fb93bd35e9
+/01-system-skeleton-and-startup-how-the-entire-dsh-is-assembled/11-file-index-every-place-this-document-cites:
+  en: 8e1bd1b8dac1dbf3
+  zh: 107a20f8a904a48a

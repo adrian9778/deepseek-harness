@@ -1,0 +1,43 @@
+{
+  "overall_status": "completed",
+  "current_unit": null,
+  "current_phase": "delivered",
+  "completed_files": [
+    "01-系统骨架与启动.md",
+    "02-一次真实对话-主链路走读.md",
+    "03-逐环节拆解-请求与工具流水线.md",
+    "04-会话日志与数据模型.md",
+    "05-启动与配置-Profile与Bundle.md",
+    "06-边界与验证.md",
+    "07-隐式知识清单.md",
+    "README.md"
+  ],
+  "topics_dir": "docs/topics/",
+  "topic_files": [
+    "消息驱动专题.md",
+    "插件管理专题.md",
+    "README.md"
+  ],
+  "output_dir": "docs/sourceReader/",
+  "code_baseline": {
+    "branch": "adrian",
+    "worktree_clean": true,
+    "date": "2026-12-16"
+  },
+  "form": "A 四层文档库",
+  "scope": "整个仓库主干（含 08 消息驱动专题）",
+  "anchor_verification": {
+    "script": "docs/sourceReader/.progress/ts_anchor.py",
+    "full_path_anchors": "52/52 OK"
+  },
+  "known_corrections": [
+    "SyncQueue/SYNC_QUEUE_OUT_OF_SEQUENCE claims from early exploration were wrong (class does not exist); doc 04 rewritten around #appendEvents + generation migration verified from source",
+    "InboxTarget lives in packages/core/agent/src/types.ts:40 not queue.ts (README example fixed)",
+    "prepareCall anchor disambiguated to resolveCallWithInfo",
+    "assistant-streamlive typo fixed to agent/assistant-stream"
+  ],
+  "user_request_history": [
+    "用户要求生成四层源码文档库（source-doc-4layer 技能）",
+    "用户追加消息驱动专题：因项目主要是消息驱动，要求添加系统框架与消息处理专题，越详细越好 → 产出 08-消息驱动专题.md"
+  ]
+}

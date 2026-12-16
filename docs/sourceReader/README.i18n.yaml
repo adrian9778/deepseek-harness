@@ -1,0 +1,22 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/sourceReader/README.md
+/sourcereader-deepseek-harness-source-document-library:
+  en: 6d33f02b5060cd34
+  zh: 061c290cb1431195
+/sourcereader-deepseek-harness-source-document-library/what-this-is:
+  en: 1ed72157e9290071
+  zh: 90c9c9082106690d
+/sourcereader-deepseek-harness-source-document-library/learning-path:
+  en: 863e397cff2f23cd
+  zh: 3bb639e4ae7e4e95
+/sourcereader-deepseek-harness-source-document-library/document-index:
+  en: 334640f8f4acc44d
+  zh: 9be84b6f3627f050
+/sourcereader-deepseek-harness-source-document-library/notation-conventions:
+  en: 3ee98059cece4a00
+  zh: e82ccf2e7219589c
+/sourcereader-deepseek-harness-source-document-library/maintenance:
+  en: fc285dfda0aea363
+  zh: 9b666263230b37dc

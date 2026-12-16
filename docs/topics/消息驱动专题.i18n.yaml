@@ -1,0 +1,58 @@
+# Bilingual-pair consistency record for 消息驱动专题.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/topics/消息驱动专题.md
+/:
+  en: 4cccc525ae272d39
+  zh: 4cccc525ae272d39
+/message-driven-system-framework-and-message-handling:
+  en: a12061ba51cf0c07
+  zh: 20517441995dc9cd
+/message-driven-system-framework-and-message-handling/1-summary-first:
+  en: 21ac9d071fe23558
+  zh: 798c2e1fcbca2f5b
+/message-driven-system-framework-and-message-handling/2-the-message-vocabulary-the-message-discriminated-union:
+  en: bf0a31edc4377251
+  zh: af24de9fe67a45e0
+/message-driven-system-framework-and-message-handling/3-source-landscape-who-produces-which-messages:
+  en: 4bcf30c931b47272
+  zh: 1ffd1a9e58981891
+/message-driven-system-framework-and-message-handling/4-agent-message-entry-points-the-four-siblings-send-followup-steer-inject:
+  en: 84513b627e2fd41d
+  zh: 3e5e0411dc055b75
+/message-driven-system-framework-and-message-handling/5-prestep-how-queued-messages-become-model-input:
+  en: fb2a5405906273e8
+  zh: 2f445a5ec41d9534
+/message-driven-system-framework-and-message-handling/6-message-assembly-the-systemprompt-section-registry:
+  en: 14c40c5c2c99f53c
+  zh: d5df2786d081e0b7
+/message-driven-system-framework-and-message-handling/7-streaming-production-and-assembly-of-messages:
+  en: 14cec78660ce6ee5
+  zh: cba3a588cad2a99c
+/message-driven-system-framework-and-message-handling/8-inbox-depth-persistence-of-the-two-queues-and-claim-accounting:
+  en: 30dccd9970a7d2dd
+  zh: 93433514d7b697f0
+/message-driven-system-framework-and-message-handling/8-inbox-depth-persistence-of-the-two-queues-and-claim-accounting/8-1-reactloopinbox-the-driver-side-implementation:
+  en: f9702cdc6a49e790
+  zh: 7b5e9a0c84a2351b
+/message-driven-system-framework-and-message-handling/8-inbox-depth-persistence-of-the-two-queues-and-claim-accounting/8-2-the-projection-state-machine-replayed-from-the-log:
+  en: c38de2ab779550c2
+  zh: 20f1ee1739d47535
+/message-driven-system-framework-and-message-handling/8-inbox-depth-persistence-of-the-two-queues-and-claim-accounting/8-3-the-ui-side-mirror:
+  en: 494b7212789e7184
+  zh: 3fe71a3300e2ede9
+/message-driven-system-framework-and-message-handling/9-cross-layer-transport-of-messages-one-vocabulary-many-projections:
+  en: b2633fea16ffa1de
+  zh: 96d64e35f8e35806
+/message-driven-system-framework-and-message-handling/10-boundaries-and-verification:
+  en: 77c5852b1d8c1699
+  zh: 30095090dc9da81e
+/message-driven-system-framework-and-message-handling/11-expected-common-errors:
+  en: 4db809994d1794a9
+  zh: a553445cf3b02818
+/message-driven-system-framework-and-message-handling/12-implicit-knowledge-what-you-must-know-reading-this-code:
+  en: 9cb2cc45e0a7ffad
+  zh: 997c3baff850a9ab
+/message-driven-system-framework-and-message-handling/13-file-index-referenced-by-this-document:
+  en: 6499924cca98e1cc
+  zh: ad593b976b580179

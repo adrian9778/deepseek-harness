@@ -1,0 +1,67 @@
+# Bilingual-pair consistency record for 插件管理专题.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/topics/插件管理专题.md
+/:
+  en: 4cccc525ae272d39
+  zh: 4cccc525ae272d39
+/plugin-management-generation-lifecycle-installation-and-runtime:
+  en: 7899cddd8cb8a1d8
+  zh: d60d47a8db3f821b
+/plugin-management-generation-lifecycle-installation-and-runtime/1-summary-first:
+  en: 5c2d0d23d39a971f
+  zh: 2924c6d2aeb60b17
+/plugin-management-generation-lifecycle-installation-and-runtime/2-plugin-forms-two-export-shapes:
+  en: 10bc2a0c2823b086
+  zh: 05e9e3d393a5d4ab
+/plugin-management-generation-lifecycle-installation-and-runtime/3-mounting-and-lifecycle:
+  en: c17aa58ea0b6204e
+  zh: 21f74773d1b733a9
+/plugin-management-generation-lifecycle-installation-and-runtime/3-mounting-and-lifecycle/3-1-cordis-yml-entry-loader-mount:
+  en: 69c85205c2eca4f2
+  zh: 65546d54ebea6b95
+/plugin-management-generation-lifecycle-installation-and-runtime/3-mounting-and-lifecycle/3-2-dispose-three-layer-stripping-of-fiber-entry-and-runtime:
+  en: e1d759534f53745c
+  zh: 97432d5ca0ba8161
+/plugin-management-generation-lifecycle-installation-and-runtime/3-mounting-and-lifecycle/3-3-hmr-re-composition-the-five-steps-of-reconcileprofile:
+  en: 41460c1f502829ff
+  zh: a9c643846941793e
+/plugin-management-generation-lifecycle-installation-and-runtime/3-mounting-and-lifecycle/3-4-the-web-client-s-counterpart-mechanism:
+  en: 2cf15697c4422507
+  zh: a989264cd1de2fd5
+/plugin-management-generation-lifecycle-installation-and-runtime/4-plugin-management-the-pluginmanager-service:
+  en: 582ed225fdf96819
+  zh: d1222b46ed646a1c
+/plugin-management-generation-lifecycle-installation-and-runtime/4-plugin-management-the-pluginmanager-service/4-1-core-operations:
+  en: f4c86c63ccc081a1
+  zh: ce6c96284f35cb00
+/plugin-management-generation-lifecycle-installation-and-runtime/4-plugin-management-the-pluginmanager-service/4-2-change-transactions-the-three-phases-of-change:
+  en: a1d5356e7edf75fd
+  zh: ffbcccbe54d19efa
+/plugin-management-generation-lifecycle-installation-and-runtime/4-plugin-management-the-pluginmanager-service/4-3-protected-plugins-and-read-only:
+  en: 297e4d8ca9ac9eef
+  zh: 80f7cd5c1ea79793
+/plugin-management-generation-lifecycle-installation-and-runtime/5-bundle-the-distribution-unit-of-plugins:
+  en: 1e5a130958b65298
+  zh: ebca808960442c27
+/plugin-management-generation-lifecycle-installation-and-runtime/5-bundle-the-distribution-unit-of-plugins/5-1-what-a-bundle-actually-is:
+  en: f4ddf59d6816d068
+  zh: 50195935b17601fd
+/plugin-management-generation-lifecycle-installation-and-runtime/5-bundle-the-distribution-unit-of-plugins/5-2-the-official-catalog-and-local-registries:
+  en: 447276cc16cf6b87
+  zh: ef3ef3310f7881d1
+/plugin-management-generation-lifecycle-installation-and-runtime/5-bundle-the-distribution-unit-of-plugins/5-3-metadata-and-the-plugin-page:
+  en: f0661907a953d93f
+  zh: ca894524e1a9104a
+/plugin-management-generation-lifecycle-installation-and-runtime/6-writing-a-new-plugin-the-minimal-checklist:
+  en: 887fe26661a10eda
+  zh: 128089c04420e3fa
+/plugin-management-generation-lifecycle-installation-and-runtime/7-expected-common-errors:
+  en: cc37be4ea14a9439
+  zh: d62ea9dd9da2c9c4
+/plugin-management-generation-lifecycle-installation-and-runtime/8-implicit-knowledge-what-you-must-know-reading-this-code:
+  en: ab1278b6ba46d7f3
+  zh: 18908a7da8a23f2b
+/plugin-management-generation-lifecycle-installation-and-runtime/9-file-index-referenced-by-this-document:
+  en: 859d2574226064d7
+  zh: d56410214c074ace
