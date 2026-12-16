@@ -1,9 +1,7 @@
 /**
  * Enforce complete English/Chinese pairs, matching structure, and recorded
- * per-section hashes for every in-scope document. The manifest declares two
- * exemptions: excluded documents have neither a counterpart nor a sidecar,
- * while chineseOnly documents keep exactly one `.zh.md` file and must not
- * carry an English source or a consistency record.
+ * per-section hashes for every in-scope document. The manifest contains only explicit
+ * exclusions, which may have neither a counterpart nor a sidecar.
  * `--list` reports state; `--write <pairs...>` records the named confirmed
  * pairs (`--write --all` records every complete pair); `--cached <pairs...>`
  * checks exact index bytes for hooks. A check or write named with pair paths
@@ -29,7 +27,6 @@ import {
   parseTranslationPairingManifest,
   generatedRegions,
   requiresSourceLanguageSwitcher,
-  isTranslationPairingManifestChineseOnly,
   isTranslationPairingManifestExcluded,
   isTranslationScopeFile,
   TRANSLATION_SCOPE_GLOB_EXCLUDES,
@@ -100,10 +97,6 @@ function isExcluded(file: string): boolean {
   return isTranslationPairingManifestExcluded(file, manifest)
 }
 
-function isChineseOnly(file: string): boolean {
-  return isTranslationPairingManifestChineseOnly(file, manifest)
-}
-
 const recordContext = { repoRoot: root, isTranslationPairSource, repositoryFileExists }
 
 // Enumerate the scope once: the whole corpus, or exactly the named pairs'
@@ -133,7 +126,7 @@ const metas = [...files].filter(f => f.endsWith('.i18n.yaml')).sort()
 const sources = [...files].filter(f => f.endsWith('.md') && !f.endsWith('.zh.md')).sort()
 
 if (request.scope === 'pairs') {
-  const rejected = request.anchors.filter(anchor => !isTranslationScopeFile(anchor) || isExcluded(anchor) || isChineseOnly(anchor))
+  const rejected = request.anchors.filter(anchor => !isTranslationScopeFile(anchor) || isExcluded(anchor))
   const absent = request.anchors.filter((anchor) => {
     const { source, zh, meta } = translationPairPaths(anchor)
     return ![source, zh, meta].some(repositoryFileExists)
@@ -155,7 +148,7 @@ if (request.scope === 'pairs') {
 if (writeMode) {
   let written = 0
   for (const source of sources) {
-    if (isExcluded(source) || isChineseOnly(source)) continue
+    if (isExcluded(source)) continue
     const paths = translationPairPaths(source)
     const { zh, meta } = paths
     if (!repositoryFileExists(source) || !repositoryFileExists(zh)) {
@@ -195,10 +188,6 @@ const state = new Map<string, 'ok' | 'out-of-sync' | 'missing'>()
 // 1. Every discovered, non-excluded source merges bilingual.
 for (const source of sources) {
   if (isExcluded(source)) continue
-  if (isChineseOnly(source)) {
-    errors.push(`${source}: declared Chinese-only; this English source must not exist`)
-    continue
-  }
   const { zh } = translationPairPaths(source)
   if (!repositoryFileExists(zh)) {
     errors.push(`${source}: in-scope documentation must merge bilingual (docs/i18n/README.md); add the counterpart and record the pair`)
@@ -222,11 +211,6 @@ for (const source of [...pairAnchors].sort()) {
     meta: repositoryFileExists(meta),
   }
 
-  if (isChineseOnly(source)) {
-    if (have.source) errors.push(`${source}: declared Chinese-only; this English source must not exist`)
-    if (have.meta) errors.push(`${meta}: ${source} is declared Chinese-only; this consistency record must not exist`)
-    continue
-  }
   if (isExcluded(source)) {
     if (have.zh) errors.push(`${zh}: ${source} is excluded from pairing (generated or bilingual-by-construction); this translation must not exist`)
     if (have.meta) errors.push(`${meta}: ${source} is excluded from pairing; this consistency record must not exist`)

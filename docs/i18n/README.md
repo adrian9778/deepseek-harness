@@ -31,7 +31,7 @@ This repo's documentation is read by people and agents both inside and outside t
 
 1. Every document in scope has a complete pair. README discovery is case-insensitive on the basename, so `missions/readme.md` is in scope alongside the other documentation roots.
 2. Every pair artifact that exists at all is complete and consistent: all three files present, the record is canonical and its entries equal the entries computed from the current contents (changing language-specific content on either side without re-confirming the pair goes red), the Chinese side and every authored English source carry their language switchers (listed generated English sources are exempt), every ordinary relative document link uses its source side's target locale, and the structural signatures match in order — heading depths, verbatim code blocks (info string and content), table row and column counts, list kinds, ordered-list starts, item counts, and semantic link targets with exact query/fragment suffixes apart from the switcher.
-3. Files listed as `excluded` have no `.zh.md` and no `.i18n.yaml` at all. Files listed as `chineseOnly` keep exactly one `.zh.md` file: the English source and the `.i18n.yaml` record must not exist, so the document is maintained in Chinese only without a pairing contract. Frozen Agent Notes under `.agents/notes/archived/` are outside this evolving gate; their dedicated verifier requires and seals the complete existing triplet instead.
+3. Files listed as `excluded` have no `.zh.md` and no `.i18n.yaml` at all. Frozen Agent Notes under `.agents/notes/archived/` are outside this evolving gate; their dedicated verifier requires and seals the complete existing triplet instead.
 
 Source-oriented code gates consume an exact `.zh.md` fence sequence as a derivative of its unsuffixed sibling instead of compiling or manifesting the same code twice. The sequence must match in length, order, fence kind, and byte-exact body; otherwise both copies remain independently checked and the pairing gate reports the structural mismatch.
 
@@ -64,9 +64,7 @@ Generated English sources omit the language switcher that ordinary authored sour
 - [review-ownership/README.md](../../.github/review-ownership/README.md) — repository-internal approval policy maintained in English only.
 - `.agents/notes/archived/` — frozen historical triplets. [`verify-archived-agent-notes`](../../scripts/verify-archived-agent-notes.ts) validates their completeness and content seals; translation maintenance must never rewrite them.
 
-**Chinese-only** (paired-free, one file): the document's checked-in form is a single `.zh.md` file with no English source and no consistency record. It is not a bilingual pair: no language switcher, no structure mirroring, no `--write` recording. The gate enforces only the negative contract — an English source or `.i18n.yaml` for a `chineseOnly` document is a violation. `docs/sourceReader/` and `docs/topics/` are declared this way; the manifest entry may name one file or a whole directory tree with a trailing slash.
-
-**Universal requirement**: every current or future document in scope merges as a complete bilingual pair unless it is listed as excluded or chineseOnly. [scripts/translation-pairing.manifest.json](../../scripts/translation-pairing.manifest.json) contains those explicit declarations; there is no per-file rollout list, date cutoff, or README-specific policy class.
+**Universal requirement**: every current or future document in scope must merge as a complete bilingual pair. [scripts/translation-pairing.manifest.json](../../scripts/translation-pairing.manifest.json) contains only explicit exclusions; there is no per-file rollout list, date cutoff, or README-specific policy class.
 
 ## Division of labor
 

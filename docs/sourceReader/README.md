@@ -36,15 +36,15 @@ flowchart TD
 
 | 篇 | 主题 | 层级 |
 |---|---|---|
-| [01-系统骨架与启动.md](01-系统骨架与启动.zh.md) | profile/bundle 启动、核心包清单、turn 骨架、9 类常见错误 | L1 地图 |
-| [02-一次真实对话-主链路走读.md](02-一次真实对话-主链路走读.zh.md) | preStep/step 全流程、失败重试、工具批量执行 | L2 走读 |
-| [03-逐环节拆解-请求与工具流水线.md](03-逐环节拆解-请求与工具流水线.zh.md) | 请求组装三段式、ToolStep 捕获、工具执行管线、并发裁决 | L3 拆解 |
-| [04-会话日志与数据模型.md](04-会话日志与数据模型.zh.md) | SessionEvent 词汇表、surface、事件服务层、jsonl/sqlite 持久化、重建 | L4 数据 |
-| [05-启动与配置-Profile与Bundle.md](05-启动与配置-Profile与Bundle.zh.md) | 五层 patch 叠加、bundle 平台/版本门禁、ESM 解析 | L4 配置 |
-| [06-边界与验证.md](06-边界与验证.zh.md) | 四层验证、面到面证据匹配、快照回放地位 | L3 验证 |
-| [07-隐式知识清单.md](07-隐式知识清单.zh.md) | 25 条隐式约定，按子系统分组可当 checklist | L1 速查 |
-| [消息驱动专题.md](../topics/消息驱动专题.zh.md) | **核心专题**：Message 词汇表、两级 inbox、source 全景、section 组装、消息流 | L4 数据流 |
-| [插件管理专题.md](../topics/插件管理专题.zh.md) | 插件生成/挂载/生命周期、PluginManager 事务、bundle 平台门禁、注册表、插件页 | L4 组件 |
+| [01-系统骨架与启动.md](01-系统骨架与启动.md) | profile/bundle 启动、核心包清单、turn 骨架、9 类常见错误 | L1 地图 |
+| [02-一次真实对话-主链路走读.md](02-一次真实对话-主链路走读.md) | preStep/step 全流程、失败重试、工具批量执行 | L2 走读 |
+| [03-逐环节拆解-请求与工具流水线.md](03-逐环节拆解-请求与工具流水线.md) | 请求组装三段式、ToolStep 捕获、工具执行管线、并发裁决 | L3 拆解 |
+| [04-会话日志与数据模型.md](04-会话日志与数据模型.md) | SessionEvent 词汇表、surface、事件服务层、jsonl/sqlite 持久化、重建 | L4 数据 |
+| [05-启动与配置-Profile与Bundle.md](05-启动与配置-Profile与Bundle.md) | 五层 patch 叠加、bundle 平台/版本门禁、ESM 解析 | L4 配置 |
+| [06-边界与验证.md](06-边界与验证.md) | 四层验证、面到面证据匹配、快照回放地位 | L3 验证 |
+| [07-隐式知识清单.md](07-隐式知识清单.md) | 25 条隐式约定，按子系统分组可当 checklist | L1 速查 |
+| [消息驱动专题.md](../topics/消息驱动专题.md) | **核心专题**：Message 词汇表、两级 inbox、source 全景、section 组装、消息流 | L4 数据流 |
+| [插件管理专题.md](../topics/插件管理专题.md) | 插件生成/挂载/生命周期、PluginManager 事务、bundle 平台门禁、注册表、插件页 | L4 组件 |
 
 ## 记法约定
 
