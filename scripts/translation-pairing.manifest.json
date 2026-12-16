@@ -9,5 +9,31 @@
     "docs/i18n/style-samples.md",
     "docs/i18n/terminology.md",
     "docs/i18n/translation-prompt.md"
+  ],
+  "chineseOnly": [
+    "docs/sourceReader/",
+    "docs/sourceReader/01-系统骨架与启动.md",
+    "docs/sourceReader/01-系统骨架与启动.zh.md",
+    "docs/sourceReader/02-一次真实对话-主链路走读.md",
+    "docs/sourceReader/02-一次真实对话-主链路走读.zh.md",
+    "docs/sourceReader/03-逐环节拆解-请求与工具流水线.md",
+    "docs/sourceReader/03-逐环节拆解-请求与工具流水线.zh.md",
+    "docs/sourceReader/04-会话日志与数据模型.md",
+    "docs/sourceReader/04-会话日志与数据模型.zh.md",
+    "docs/sourceReader/05-启动与配置-Profile与Bundle.md",
+    "docs/sourceReader/05-启动与配置-Profile与Bundle.zh.md",
+    "docs/sourceReader/06-边界与验证.md",
+    "docs/sourceReader/06-边界与验证.zh.md",
+    "docs/sourceReader/07-隐式知识清单.md",
+    "docs/sourceReader/07-隐式知识清单.zh.md",
+    "docs/sourceReader/README.md",
+    "docs/sourceReader/README.zh.md",
+    "docs/topics/",
+    "docs/topics/README.md",
+    "docs/topics/README.zh.md",
+    "docs/topics/插件管理专题.md",
+    "docs/topics/插件管理专题.zh.md",
+    "docs/topics/消息驱动专题.md",
+    "docs/topics/消息驱动专题.zh.md"
   ]
 }

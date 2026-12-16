@@ -1,6 +1,5 @@
 # topics · 源码文档专题
 
-[English](README.md) | 中文
 
 本目录存放源码文档库的**专题文档**（跨层深度内容），与 `docs/sourceReader/` 的分层导航（01–07 篇）配套使用。
 

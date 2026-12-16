@@ -105,6 +105,8 @@ export function spliceGeneratedRegion(content: string, region: string): string {
 export interface TranslationPairingManifest {
   /** Source documents exempt from pairing because they are generated, instructional, or bilingual by construction. */
   excluded: string[]
+  /** Source documents whose checked-in form is one `.zh.md` file: the English source and the record must not exist. */
+  chineseOnly: string[]
 }
 
 const README_ARTIFACT = /(?:^|\/)readme(?:\.md|\.zh\.md|\.i18n\.yaml)$/i
@@ -169,15 +171,15 @@ export function isTranslationScopeFile(file: string): boolean {
     || file.startsWith('python/'))
 }
 
-/** Read the manifest exclusion list or fail before enforcement starts. */
-function excludedField(record: Record<string, unknown>): string[] {
-  const value = record.excluded
+/** Read one manifest list field or fail before enforcement starts. */
+function listField(record: Record<string, unknown>, field: string): string[] {
+  const value = record[field]
   if (!Array.isArray(value)) {
-    throw new Error('translation-pairing.manifest.json: excluded must be an array of strings')
+    throw new Error(`translation-pairing.manifest.json: ${field} must be an array of strings`)
   }
   const entries: unknown[] = value
   if (!entries.every((entry): entry is string => typeof entry === 'string')) {
-    throw new Error('translation-pairing.manifest.json: excluded must be an array of strings')
+    throw new Error(`translation-pairing.manifest.json: ${field} must be an array of strings`)
   }
   return entries
 }
@@ -189,11 +191,14 @@ export function parseTranslationPairingManifest(content: string): TranslationPai
     throw new Error('translation-pairing.manifest.json: expected an object')
   }
   const record = value as Record<string, unknown>
-  const unsupported = Object.keys(record).filter(field => field !== 'excluded')
+  const unsupported = Object.keys(record).filter(field => field !== 'excluded' && field !== 'chineseOnly')
   if (unsupported.length > 0) {
     throw new Error(`translation-pairing.manifest.json: unsupported field(s): ${unsupported.join(', ')}; every in-scope document is required`)
   }
-  return { excluded: excludedField(record) }
+  return {
+    excluded: listField(record, 'excluded'),
+    chineseOnly: record.chineseOnly === undefined ? [] : listField(record, 'chineseOnly'),
+  }
 }
 
 /** Whether a manifest entry excludes one exact file or a directory subtree. */
@@ -204,12 +209,21 @@ export function isTranslationPairingManifestExcluded(
   return manifest.excluded.some(entry => (entry.endsWith('/') ? file.startsWith(entry) : file === entry))
 }
 
+/** Whether a manifest entry declares one exact file or a directory subtree as Chinese-only. */
+export function isTranslationPairingManifestChineseOnly(
+  file: string,
+  manifest: TranslationPairingManifest,
+): boolean {
+  return manifest.chineseOnly.some(entry => (entry.endsWith('/') ? file.startsWith(entry) : file === entry))
+}
+
 /** Build the active bilingual-source predicate shared by every link consumer. */
 export function translationPairSourcePredicate(
   manifest: TranslationPairingManifest,
 ): (sourcePath: string) => boolean {
   return sourcePath => isTranslationScopeFile(sourcePath)
     && !isTranslationPairingManifestExcluded(sourcePath, manifest)
+    && !isTranslationPairingManifestChineseOnly(sourcePath, manifest)
 }
 
 /**

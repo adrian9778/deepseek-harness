@@ -17,6 +17,7 @@ import {
   type TranslationPairingRecord,
 } from './translation-pairing-record.ts'
 import {
+  isTranslationPairingManifestChineseOnly,
   isTranslationPairingManifestExcluded,
   isTranslationScopeFile,
   languageSwitcherTargets,
@@ -107,11 +108,28 @@ describe('translation pairing manifest', () => {
     }))
     expect(manifest).toEqual({
       excluded: ['docs/generated/'],
+      chineseOnly: [],
     })
     expect(isTranslationPairingManifestExcluded('docs/generated/page.md', manifest)).toBe(true)
     expect(translationPairSourcePredicate(manifest)('docs/generated/page.md')).toBe(false)
     expect(translationPairSourcePredicate(manifest)('docs/guide.md')).toBe(true)
     expect(translationPairSourcePredicate(manifest)('packages/example/guide.md')).toBe(false)
+  })
+
+  it('accepts a chineseOnly manifest and keeps those sources out of pairing', () => {
+    const manifest = parseTranslationPairingManifest(JSON.stringify({
+      excluded: [],
+      chineseOnly: ['docs/sourceReader/', 'docs/topics/page.md'],
+    }))
+    expect(isTranslationPairingManifestChineseOnly('docs/sourceReader/01.md', manifest)).toBe(true)
+    expect(isTranslationPairingManifestChineseOnly('docs/sourceReader/01.zh.md', manifest)).toBe(true)
+    expect(isTranslationPairingManifestChineseOnly('docs/sourceReader-notes/01.md', manifest)).toBe(false)
+    expect(isTranslationPairingManifestChineseOnly('docs/topics/page.md', manifest)).toBe(true)
+    expect(isTranslationPairingManifestChineseOnly('docs/topics/other.md', manifest)).toBe(false)
+    expect(isTranslationPairingManifestExcluded('docs/topics/page.md', manifest)).toBe(false)
+    expect(translationPairSourcePredicate(manifest)('docs/sourceReader/01.md')).toBe(false)
+    expect(translationPairSourcePredicate(manifest)('docs/topics/page.md')).toBe(false)
+    expect(translationPairSourcePredicate(manifest)('docs/topics/page.zh.md')).toBe(true)
   })
 
   it.each([
@@ -130,6 +148,17 @@ describe('translation pairing manifest', () => {
     expect(() => parseTranslationPairingManifest(JSON.stringify({
       excluded: [42],
     }))).toThrow('excluded must be an array of strings')
+  })
+
+  it('rejects a missing or non-string chineseOnly list', () => {
+    expect(() => parseTranslationPairingManifest(JSON.stringify({
+      excluded: [],
+      chineseOnly: {},
+    }))).toThrow('chineseOnly must be an array of strings')
+    expect(() => parseTranslationPairingManifest(JSON.stringify({
+      excluded: [],
+      chineseOnly: [7],
+    }))).toThrow('chineseOnly must be an array of strings')
   })
 })
 

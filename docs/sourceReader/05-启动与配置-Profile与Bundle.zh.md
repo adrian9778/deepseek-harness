@@ -2,7 +2,6 @@
 
 # 05 · 启动与配置：Profile、Bundle 与 cordis.yml 的组装机制
 
-[English](05-启动与配置-Profile与Bundle.md) | 中文
 
 > 层级 4（配置层）：01 篇讲了「profile 怎么被拉起来」，本篇钻进配置的**真身**——一个插件树不是一份 cordis.yml，而是多个 patch 层按固定顺序叠加的结果。理解这层叠加，才懂「为什么改了 cordis.yml 没生效」「为什么 bundle 里的改动被用户补丁盖住」。
 
