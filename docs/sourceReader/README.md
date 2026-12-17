@@ -5,7 +5,7 @@
 
 ## 这是什么
 
-DeepSeek Harness 是一个 all-plugin Cordis agent harness：profile 启动 → Loader 挂插件树 → Agent 循环（轮次/步）→ 模型请求 → 工具执行 → 会话日志落盘。本文档库把这条主干拆成 7 篇专题 + 1 个导航，按「先总结、再分层」的顺序展开，表格、图、清单交替呈现。
+DeepSeek Harness 是一个 all-plugin Cordis agent harness：profile 启动 → Loader 挂插件树 → Agent 循环（轮次/步）→ 模型请求 → 工具执行 → 会话日志落盘。本文档库把这条主干拆成 7 篇分层导航 + 5 篇跨层专题，按「先总结、再分层」的顺序展开，表格、图、清单交替呈现。
 
 ## 学习路径
 
@@ -20,16 +20,19 @@ flowchart TD
     READ3["高手/排障"] --> L6["06 边界与验证<br/>怎么证明改动没坏"]
     L6 --> L7["07 隐式知识清单<br/>25 条只在代码里的约定"]
     READ4["消息驱动专题"] --> L8["消息驱动专题<br/>Message 词汇 + 两级 inbox + source + section"]
+    READ5["工具系统专题"] --> L9["工具系统专题<br/>管线 + 注册表 + 并发裁决 + 错误归一"]
     L7 --> BACK["回到对应篇按锚点核对"]
     L1 -.->|需要深度| L8
     L2 -.->|需要深度| L8
+    L3 -.->|需要深度| L9
 ```
 
 | 你是 | 从哪读起 | 读完能 |
 |---|---|---|
 | 新手 | 01 → 02 → 03 | 说清一次对话从输入到日志的完整路径 |
 | 熟手 | 02 → 04 | 解释日志模型、恢复与投影 |
-| 消息驱动深入 | **08** | 把 Message/inbox/source/section 四层消息机制串成一条线 |
+| 消息驱动深入 | 消息驱动专题 | 把 Message/inbox/source/section 四层消息机制串成一条线 |
+| 工具系统深入 | 工具系统专题 | 把工具从被点名到结果回填的管线串成一条线 |
 | 高手/排障 | 06 → 07 | 用证据定位行为回归、理解隐式约定 |
 
 ## 篇目索引
@@ -45,6 +48,9 @@ flowchart TD
 | [07-隐式知识清单.md](07-隐式知识清单.md) | 25 条隐式约定，按子系统分组可当 checklist | L1 速查 |
 | [消息驱动专题.md](../topics/消息驱动专题.md) | **核心专题**：Message 词汇表、两级 inbox、source 全景、section 组装、消息流 | L4 数据流 |
 | [插件管理专题.md](../topics/插件管理专题.md) | 插件生成/挂载/生命周期、PluginManager 事务、bundle 平台门禁、注册表、插件页 | L4 组件 |
+| [工具系统专题.md](../topics/工具系统专题.md) | ToolStep、管线（pre/post-execute 水瀑）、并发裁决、注册表、PTC 调度器、错误归一 | L3 工具 |
+| [LLM服务与适配器专题.md](../topics/LLM服务与适配器专题.md) | LlmRuntime 路由、LlmAdapter 边界、prepareCall 冻结、stream 协议、错误归一 | L3 LLM |
+| [数据平面专题.md](../topics/数据平面专题.md) | SessionStore、foldSurface、SessionPersistence 接缝、JSONL/SQLite 后端、代际迁移、检索 | L4 数据 |
 
 ## 记法约定
 

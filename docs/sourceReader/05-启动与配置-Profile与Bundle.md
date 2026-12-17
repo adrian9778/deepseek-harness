@@ -37,7 +37,7 @@ Bundle 是「一组插件的安装单元」，由 `loadProfileDirectory`（`pack
 4. **退役 bundle 剔除**：`dropRetiredBundles`——已退役的 bundle 不再进树；
 5. **版本豁免**：`readProfileVersionExemptions`——显式豁免的插件跳过版本门禁。
 
-Bundle 自身的 patch 通过 `readBundlePatches`（`profile-context.ts:readBundlePatches+0`）读出，作为叠加层的第一层——**bundle 的默认配置先于用户配置应用**，之后用户的 patch 层可以覆盖。
+Bundle 自身的 patch 通过 `readBundlePatches`（`packages/boot/app-boot/src/profile-context.ts:readBundlePatches+0`）读出，作为叠加层的第一层——**bundle 的默认配置先于用户配置应用**，之后用户的 patch 层可以覆盖。
 
 ## 4. cordis.yml 与 patch 语义
 
