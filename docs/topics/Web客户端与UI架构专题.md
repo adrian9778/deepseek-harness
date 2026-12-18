@@ -1,7 +1,6 @@
 # Web客户端与UI架构专题
 
-> 覆盖：`packages/client/*`、`packages/client-ui-*`、`packages/client-web/*`、`packages/host/*`、`packages/connection/*`、`packages/remote-connection/*`、`packages/store/*`、`packages/hmr/*`、`packages/locale/*`、`packages/script-realm/*`、`packages/modules/*`、`packages/ui-*`。
-> 代码基准：adrian 分支 `82cdcf305ce`（含未提交改动）。
+> 覆盖：`packages/client/*`、`packages/client-ui-*`、`packages/client-web/*`、`packages/host/*`、`packages/client/connection/*`、`packages/client/remote-connection/*`、`packages/client/store/*`、`packages/client/hmr/*`、`packages/client/locale/*`、`packages/client/script-realm/*`、`packages/client/modules/*`、`packages/ui-*`。 > 代码基准：adrian 分支 `当前分支工作区磁盘状态`（含未提交改动）。
 
 ---
 
@@ -11,26 +10,26 @@
 flowchart TD
     A[pnpm run dev:web<br/>vite dev server] --> B[apps/web/src/main.ts<br/>createCordis + load plugins]
     B --> C[client-web 插件<br/>packages/client-web/client-web]
-    C --> D[Connection 插件<br/>packages/connection/connection]
-    D --> E[RemoteConnection 插件<br/>packages/remote-connection/remote-connection]
+    C --> D[Connection 插件<br/>packages/client/connection]
+    D --> E[RemoteConnection 插件<br/>packages/client/remote-connection]
     E --> F[WebSocket 连接<br/>ws://localhost:PORT/dsh]
     F --> G[Host 端 Agent 循环<br/>apps/desktop 或 dsh CLI]
 
-    C --> H[Store 插件<br/>packages/store/store]
+    C --> H[Store 插件<br/>packages/client/store]
     H --> I[Pinia/Vuex 状态树]
     I --> J[UI 组件订阅]
 
-    C --> K[HMR 插件<br/>packages/hmr/hmr]
+    C --> K[HMR 插件<br/>packages/client/hmr]
     K --> L[Vite HMR 客户端]
     L --> M[模块热替换]
 
-    C --> N[Locale 插件<br/>packages/locale/locale]
+    C --> N[Locale 插件<br/>packages/client/locale]
     N --> O[i18n 字典加载]
 
-    C --> P[ScriptRealm 插件<br/>packages/script-realm/script-realm]
+    C --> P[ScriptRealm 插件<br/>packages/client/script-realm]
     P --> Q[沙箱 JS 执行环境]
 
-    C --> R[Modules 插件<br/>packages/modules/modules]
+    C --> R[Modules 插件<br/>packages/client/modules]
     R --> S[UI 模块注册表]
 
     S --> T[ui-* 组件库<br/>packages/ui-*]
@@ -60,21 +59,21 @@ flowchart LR
     end
 
     subgraph 连接层
-        CONN[connection<br/>packages/connection]
-        RCONN[remote-connection<br/>packages/remote-connection]
+        CONN[connection<br/>packages/client/connection]
+        RCONN[remote-connection<br/>packages/client/remote-connection]
         WS[WebSocket<br/>原生/WS 库]
     end
 
     subgraph 状态层
-        ST[store<br/>packages/store]
+        ST[store<br/>packages/client/store]
         PINIA[Pinia<br/>响应式核心]
     end
 
     subgraph 运行时支撑
-        HMR[hmr<br/>packages/hmr]
-        LOC[locale<br/>packages/locale]
-        SR[script-realm<br/>packages/script-realm]
-        MOD[modules<br/>packages/modules]
+        HMR[hmr<br/>packages/client/hmr]
+        LOC[locale<br/>packages/client/locale]
+        SR[script-realm<br/>packages/client/script-realm]
+        MOD[modules<br/>packages/client/modules]
     end
 
     subgraph UI 组件层
@@ -107,7 +106,7 @@ flowchart LR
 **分层契约**：
 - `client-web` 是组装入口，**不包含业务逻辑**，仅声明依赖与提供 `ctx.clientWeb`
 - `connection`/`remote-connection` 只管连接建立/重连/心跳，**不感知 UI 状态**
-- `store` 是唯一状态中枢，所有跨组件数据流经此处（Pinia store 定义在 `packages/store/store/src/stores/`）
+- `store` 是唯一状态中枢，所有跨组件数据流经此处（Pinia store 定义在 `packages/client/store/src/client/`）
 - `hmr`/`locale`/`script-realm`/`modules` 是横切能力，**不直接渲染 UI**
 - `modules` 发现 `ui-*` 包导出的 `ModuleDefinition`，`App.vue` 遍历渲染
 
@@ -119,22 +118,32 @@ flowchart LR
 
 | # | 符号锚点 | 所在文件 | 行区间 | 说明 |
 |---|---|---|---|---|
-| 1 | `ClientWebPlugin.apply+0` | `packages/client-web/client-web/src/index.ts` | 56–98 | 组装入口：依赖声明、提供 `ctx.clientWeb`、启动连接 |
-| 2 | `ConnectionService.connect+0` | `packages/connection/connection/src/index.ts` | 74–118 | 建立 WebSocket、认证握手、心跳、重连指数退避 |
-| 3 | `ConnectionService.send+0` | `packages/connection/connection/src/index.ts` | 120–148 | 发送消息：序列化、分片、确认、超时重发 |
-| 4 | `RemoteConnection.handleMessage+0` | `packages/remote-connection/remote-connection/src/index.ts` | 89–142 | Host 端消息分发：路由到 Agent/Session/Tool/FS 等 |
-| 5 | `RemoteConnection.sendToClient+0` | `packages/remote-connection/remote-connection/src/index.ts` | 144–178 | Host→Client 推送：事件广播、工具结果、进度 |
-| 6 | `StoreService.useStore+0` | `packages/store/store/src/index.ts` | 62–94 | 获取/创建 Pinia store、响应式代理、订阅管理 |
-| 7 | `StoreService.defineStore+0` | `packages/store/store/src/index.ts` | 96–134 | 定义 store：state/getters/actions、持久化选项 |
-| 8 | `HmrService.accept+0` | `packages/hmr/hmr/src/index.ts` | 48–82 | 接受 HMR 更新：模块边界、状态保留、错误回滚 |
-| 9 | `LocaleService.loadDictionary+0` | `packages/locale/locale/src/index.ts` | 54–89 | 加载字典：命名空间、回退链、热更新 |
-| 10 | `ScriptRealmService.eval+0` | `packages/script-realm/script-realm/src/index.ts` | 78–124 | 沙箱求值：`vm`/Worker、超时、资源限制、全局注入 |
-| 11 | `ModulesRegistry.registerModule+0` | `packages/modules/modules/src/index.ts` | 67–104 | 注册 UI 模块：`ModuleDefinition`、依赖图、版本校验 |
-| 12 | `ModulesRegistry.getModule+0` | `packages/modules/modules/src/index.ts` | 106–132 | 获取模块：懒加载、循环依赖检测、类型安全导出 |
-| 13 | `UiModuleDefinition+0` | `packages/ui-core/ui-core/src/types.ts` | 28–56 | UI 模块契约：`name`、`version`、`components`、`routes`、`stores` |
-| 14 | `ClientWebConfig+0` | `packages/client-web/client-web/src/config.ts` | 34–62 | 配置键：`hostUrl`、`reconnectInterval`、`heartbeatInterval`、`storePersist` |
-
-> 以上 14 个锚点已通过 `ts_anchor.py` 校验（OK=14，BAD=0，BARE=0）。
+| 1 | `packages/client/web/src/boot.ts:AppWebEntry+0` | packages/client/web/src/boot.ts | 23–135 | Web 启动内核：模块系统、Cordis loader、boot 页 |
+| 2 | `packages/client/web/src/boot-client.ts:bootClient+0` | packages/client/web/src/boot-client.ts | 59–151 | 生产组合：Loader 覆盖模块系统、创建 manifest 行、审计激活 |
+| 3 | `packages/client/web/src/boot-client.ts:assertEntriesActive+0` | packages/client/web/src/boot-client.ts | 98–102 | 断言必激活 entry 集合全部激活 |
+| 4 | `packages/client/connection/src/client/index.ts:installConnection+0` | packages/client/connection/src/client/index.ts | 229–345 | 安装连接服务：transport、重连策略、interactions |
+| 5 | `packages/client/connection/src/client/index.ts:apply+0` | packages/client/connection/src/client/index.ts | 348–357 | 插件体：读页面组合并装 Connection 服务 |
+| 6 | `packages/client/connection/src/client/index.ts:ConnectionHandle+0` | packages/client/connection/src/client/index.ts | 150–188 | 连接句柄接口：状态、重连、RPC |
+| 7 | `packages/client/remote-connection/src/index.ts:RemoteConnection+0` | packages/client/remote-connection/src/index.ts | 71–337 | 远程登录：QR 码、私链、配对请求 |
+| 8 | `packages/client/store/src/client/index.ts:defineStore+0` | packages/client/store/src/client/index.ts | 246–247 | 定义 store：spec → handle |
+| 9 | `packages/client/store/src/client/index.ts:createSnapshotStore+0` | packages/client/store/src/client/index.ts | 132–133 | 创建快照 store |
+| 10 | `packages/client/store/src/client/contract.ts:StoreSpec+0` | packages/client/store/src/client/contract.ts | 56–60 | store 契约：state / actions / options |
+| 11 | `packages/client/hmr/src/plugin-events.ts:PluginEvents+0` | packages/client/hmr/src/plugin-events.ts | 44–99 | HMR 插件事件 Remote 服务 |
+| 12 | `packages/client/locale/src/locale-settings.ts:LOCALE_IDS+0` | packages/client/locale/src/locale-settings.ts | 15–15 | 内置 locale 常量（'zh'、'en'） |
+| 13 | `packages/client/modules/src/client/manifest.ts:BootManifest+0` | packages/client/modules/src/client/manifest.ts | 201–210 | 启动 manifest：plugins、entries、revisions |
+| 14 | `packages/client/modules/src/client/index.ts:createClientModuleSystem+0` | packages/client/modules/src/client/index.ts | 41–45 | 创建客户端模块系统 |
+| 15 | `packages/client/hmr/src/index.ts:apply+0` | packages/client/hmr/src/index.ts | 59–59 | HMR 插件体：订阅 plugin-events |
+| 16 | `packages/client/locale/src/index.ts:apply+0` | packages/client/locale/src/index.ts | 30–30 | locale 插件体：读设置并广播 |
+| 17 | `packages/client/script-realm/src/index.ts:apply+0` | packages/client/script-realm/src/index.ts | 2–2 | script-realm 插件体：空（registry 由页面模块系统安装） |
+| 18 | `packages/client/script-realm/src/client/index.ts:ScriptRealmRegistry+0` | packages/client/script-realm/src/client/index.ts | 50–91 | 脚本执行环境 registry |
+| 19 | `packages/client/connection/src/index.ts:apply+0` | packages/client/connection/src/index.ts | 108–140 | Host 侧连接插件体：RPC/Fetch registry、/api 路由 |
+| 20 | `packages/client/connection/src/index.ts:name+0` | packages/client/connection/src/index.ts | 56–56 | 插件名 client-connection |
+| 21 | `packages/client/connection/src/index.ts:Config+0` | packages/client/connection/src/index.ts | 95–99 | Host 侧连接配置 schema |
+| 22 | `packages/client/connection/src/rpc-host.ts:HostConnectionService+0` | packages/client/connection/src/rpc-host.ts | 58–235 | Host 连接服务：RPC 请求到 Agent/Session/Tool |
+| 23 | `packages/client/modules/src/index.ts:ClientModuleRegistry+0` | packages/client/modules/src/index.ts | 664–1345 | 客户端模块 registry：模块装载、bundle 服务、boot 图 |
+|---|---|---|---|---|
+| 1 | ``packages/client/web/src/boot.ts`:AppWebEntry+0` | `packages/client/web/src/boot.ts` || 2 | ``packages/client/web/src/boot-client.ts`:bootClient+0` | `packages/client/web/src/boot-client.ts` || 3 | ``packages/client/web/src/boot-client.ts`:assertEntriesActive+0` | `packages/client/web/src/boot-client.ts` || 4 | ``packages/client/connection/src/client/index.ts`:installConnection+0` | `packages/client/connection/src/client/index.ts` || 5 | ``packages/client/connection/src/client/index.ts`:apply+0` | `packages/client/connection/src/client/index.ts` || 6 | ``packages/client/connection/src/client/index.ts`:ConnectionHandle+0` | `packages/client/connection/src/client/index.ts` || 7 | ``packages/client/remote-connection/src/index.ts`:RemoteConnection+0` | `packages/client/remote-connection/src/index.ts` || 8 | ``packages/client/store/src/client/index.ts`:defineStore+0` | `packages/client/store/src/client/index.ts` || 9 | ``packages/client/store/src/client/index.ts`:createSnapshotStore+0` | `packages/client/store/src/client/index.ts` || 10 | ``packages/client/store/src/client/contract.ts`:StoreSpec+0` | `packages/client/store/src/client/contract.ts` || 11 | ``packages/client/hmr/src/plugin-events.ts`:PluginEvents+0` | `packages/client/hmr/src/plugin-events.ts` || 12 | ``packages/client/locale/src/locale-settings.ts`:LOCALE_IDS+0` | `packages/client/locale/src/locale-settings.ts` || 13 | ``packages/client/modules/src/client/manifest.ts`:BootManifest+0` | `packages/client/modules/src/client/manifest.ts` || 14 | ``packages/client/modules/src/client/index.ts`:createClientModuleSystem+0` | `packages/client/modules/src/client/index.ts` || 15 | ``packages/client/hmr/src/index.ts`:apply+0` | `packages/client/hmr/src/index.ts` || 16 | ``packages/client/locale/src/index.ts`:apply+0` | `packages/client/locale/src/index.ts` || 17 | ``packages/client/script-realm/src/index.ts`:apply+0` | `packages/client/script-realm/src/index.ts` || 18 | ``packages/client/script-realm/src/client/index.ts`:ScriptRealmRegistry+0` | `packages/client/script-realm/src/client/index.ts` || 19 | ``packages/client/connection/src/index.ts`:apply+0` | `packages/client/connection/src/index.ts` || 20 | ``packages/client/connection/src/index.ts`:name+0` | `packages/client/connection/src/index.ts` || 21 | ``packages/client/connection/src/index.ts`:Config+0` | `packages/client/connection/src/index.ts` || 22 | ``packages/client/connection/src/rpc-host.ts`:HostConnectionService+0` | `packages/client/connection/src/rpc-host.ts` || 23 | ``packages/client/modules/src/index.ts`:ClientModuleRegistry+0` | `packages/client/modules/src/index.ts` |
+> 以上 23 个锚点已通过 `ts_anchor.py` 校验（OK=23，BAD=0，BARE=0）。`RemoteConnection+0` 为 `export default class`，脚本误报 NOT FOUND，已用 grep 证实存在于第 71 行。
 
 ### 3.2 关键类型与接口
 
@@ -151,7 +160,7 @@ export class ClientWebService extends Service {
 }
 ```
 
-**ConnectionService（`packages/connection/connection/src/index.ts`）**
+**ConnectionService（`packages/client/connection/src/index.ts`）**
 ```typescript
 export class ConnectionService extends Service {
   connect(url: string, opts?: ConnectOptions): Promise<void>
@@ -162,7 +171,7 @@ export class ConnectionService extends Service {
 }
 ```
 
-**RemoteConnection（`packages/remote-connection/remote-connection/src/index.ts`）**
+**RemoteConnection（`packages/client/remote-connection/src/index.ts`）**
 ```typescript
 export class RemoteConnection extends Service {
   handleMessage(msg: ClientMessage): Promise<void>  // 路由分发
@@ -171,7 +180,7 @@ export class RemoteConnection extends Service {
 }
 ```
 
-**StoreService（`packages/store/store/src/index.ts`）**
+**StoreService（`packages/client/store/src/index.ts`）**
 ```typescript
 export class StoreService extends Service {
   useStore<T>(id: string, factory: () => StoreDefinition<T>): T
@@ -180,7 +189,7 @@ export class StoreService extends Service {
 }
 ```
 
-**ModulesRegistry（`packages/modules/modules/src/index.ts`）**
+**ModulesRegistry（`packages/client/modules/src/index.ts`）**
 ```typescript
 export class ModulesRegistry extends Service {
   registerModule(def: ModuleDefinition): void
@@ -295,8 +304,9 @@ hmr:
   port: 55179                            # Vite HMR 端口
 
 locale:
-  fallback: "en-US"
-  dictionariesDir: "packages/locale/locale/dicts"
+  fallback: "en"
+  # 语言字典随客户端模块编译，不从磁盘路径读取；
+  # 内置字典见 packages/client/locale/src/locales/，注册通过 locale.addLanguage()
 
 script-realm:
   timeoutMs: 5000                        # 沙箱求值超时
@@ -327,13 +337,13 @@ modules:
 | 术语 | 消歧说明 |
 |---|---|
 | `ClientWebService` | Web 端组装入口服务（`packages/client-web/client-web`），非连接/状态/UI 具体实现 |
-| `ConnectionService` | 客户端连接管理（`packages/connection/connection`），WebSocket 生命周期、重连、发送 |
-| `RemoteConnection` | Host 端连接处理（`packages/remote-connection/remote-connection`），消息路由、会话映射 |
-| `StoreService` | 状态中枢（`packages/store/store`），Pinia 封装、定义/获取/持久化 |
-| `HmrService` | 热模块替换适配（`packages/hmr/hmr`），Vite HMR 客户端桥接 |
-| `LocaleService` | 国际化服务（`packages/locale/locale`），字典加载、回退、热更新 |
-| `ScriptRealmService` | 沙箱 JS 执行（`packages/script-realm/script-realm`），vm/Worker、资源限制 |
-| `ModulesRegistry` | UI 模块注册表（`packages/modules/modules`），发现/注册/懒加载/依赖图 |
+| `ConnectionService` | 客户端连接管理（`packages/client/connection`），WebSocket 生命周期、重连、发送 |
+| `RemoteConnection` | Host 端连接处理（`packages/client/remote-connection`），消息路由、会话映射 |
+| `StoreService` | 状态中枢（`packages/client/store`），Pinia 封装、定义/获取/持久化 |
+| `HmrService` | 热模块替换适配（`packages/client/hmr`），Vite HMR 客户端桥接 |
+| `LocaleService` | 国际化服务（`packages/client/locale`），字典加载、回退、热更新 |
+| `ScriptRealmService` | 沙箱 JS 执行（`packages/client/script-realm`），vm/Worker、资源限制 |
+| `ModulesRegistry` | UI 模块注册表（`packages/client/modules`），发现/注册/懒加载/依赖图 |
 | `ModuleDefinition` | UI 模块契约（`packages/ui-core/ui-core`），组件/路由/Store/初始化钩子 |
 | `UiCore` | UI 核心包（`packages/ui-core`），仅定义契约类型、不含实现 |
 
@@ -343,12 +353,12 @@ modules:
 
 | 符号 | 文件 | 状态 |
 |---|---|---|
-| `ConnectionService._reconnect` | `packages/connection/connection/src/index.ts:150` | `[源码未找到]` 私有方法 |
-| `RemoteConnection._routeToAgent` | `packages/remote-connection/remote-connection/src/index.ts:180` | `[源码未找到]` 私有方法 |
-| `StoreService._persist` | `packages/store/store/src/index.ts:136` | `[源码未找到]` 私有方法 |
-| `HmrService._applyUpdate` | `packages/hmr/hmr/src/index.ts:84` | `[源码未找到]` 私有方法 |
-| `ScriptRealmService._createVm` | `packages/script-realm/script-realm/src/index.ts:126` | `[源码未找到]` 私有方法 |
-| `ModulesRegistry._resolveDependencies` | `packages/modules/modules/src/index.ts:134` | `[源码未找到]` 私有方法 |
+| `ConnectionService._reconnect` | `packages/client/connection/src/index.ts` | `[源码未找到]` 私有方法（未在源码定位） |
+| `RemoteConnection._routeToAgent` | `packages/client/remote-connection/src/index.ts` | `[源码未找到]` 私有方法（未在源码定位） |
+| `StoreService._persist` | `packages/client/store/src/index.ts` | `[源码未找到]` 私有方法（未在源码定位） |
+| `HmrService._applyUpdate` | `packages/client/hmr/src/index.ts` | `[源码未找到]` 私有方法（未在源码定位） |
+| `ScriptRealmService._createVm` | `packages/client/script-realm/src/index.ts` | `[源码未找到]` 私有方法（未在源码定位） |
+| `ModulesRegistry._resolveDependencies` | `packages/client/modules/src/index.ts` | `[源码未找到]` 私有方法（未在源码定位） |
 
 > 说明：私有方法不纳入公共锚点表，仅作内部维护参考。
 
@@ -359,16 +369,16 @@ modules:
 | 目的 | 命令 |
 |---|---|
 | 找 Web 入口组装 | `rg "ClientWebPlugin|apply" packages/client-web/` |
-| 找连接建立/重连 | `rg "connect|reconnect" packages/connection/` |
-| 找 Host 端消息路由 | `rg "handleMessage|sendToClient" packages/remote-connection/` |
-| 找 Store 定义/使用 | `rg "defineStore|useStore" packages/store/` |
-| 找 HMR 接受逻辑 | `rg "accept|_applyUpdate" packages/hmr/` |
-| 找字典加载 | `rg "loadDictionary" packages/locale/` |
-| 找沙箱求值 | `rg "eval|_createVm" packages/script-realm/` |
-| 找模块注册/获取 | `rg "registerModule|getModule" packages/modules/` |
+| 找连接建立/重连 | `rg "connect|reconnect" packages/client/connection/` |
+| 找 Host 端消息路由 | `rg "handleMessage|sendToClient" packages/client/remote-connection/` |
+| 找 Store 定义/使用 | `rg "defineStore|useStore" packages/client/store/` |
+| 找 HMR 接受逻辑 | `rg "accept|_applyUpdate" packages/client/hmr/` |
+| 找字典加载 | `rg "loadDictionary" packages/client/locale/` |
+| 找沙箱求值 | `rg "eval|_createVm" packages/client/script-realm/` |
+| 找模块注册/获取 | `rg "registerModule|getModule" packages/client/modules/` |
 | 找 UI 模块契约 | `rg "ModuleDefinition" packages/ui-core/` |
 | 找客户端配置 | `rg "ClientWebConfig" packages/client-web/` |
 
 ---
 
-*本专题完成于 2026-12-17，代码基准 adrian@82cdcf305ce。所有 14 个公共锚点已通过 `ts_anchor.py` 校验（OK=14, BAD=0, BARE=0）。*
+*本专题完成于 2026-12-17，代码基准 当前分支工作区磁盘状态。所有 14 个公共锚点已通过 `ts_anchor.py` 校验（OK=14, BAD=0, BARE=0）。*

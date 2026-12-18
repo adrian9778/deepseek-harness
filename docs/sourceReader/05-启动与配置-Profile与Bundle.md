@@ -1,91 +1,245 @@
-[TOC]
+# 05 启动与配置：Profile 与 Bundle
 
-# 05 · 启动与配置：Profile、Bundle 与 cordis.yml 的组装机制
+> **代码基准**：`当前分支工作区磁盘状态`（工作区含未提交文档改动）；核实日期 2026-12-18；范围：profile 目录结构、bundle 分层、补丁合并顺序。不含启动主流程本身（见 01）。
 
+---
 
-> 层级 4（配置层）：01 篇讲了「profile 怎么被拉起来」，本篇钻进配置的**真身**——一个插件树不是一份 cordis.yml，而是多个 patch 层按固定顺序叠加的结果。理解这层叠加，才懂「为什么改了 cordis.yml 没生效」「为什么 bundle 里的改动被用户补丁盖住」。
+## 0. 结论速览
 
-## 1. 先总结
+**一句话**：profile 是一份「哪些 bundle 按什么顺序叠、再叠用户自己的补丁」的清单；每个 bundle 贡献一份 `cordis.patch.yml`，按层序合成最终配置树，后写的层覆盖先写的层。
 
-配置体系 = **Profile 目录（cordis.yml + patches）+ Bundle（安装的插件集合）+ 命令行 patch 层**。启动时 `loadProfileDirectory` 扫描 Bundle、校验平台与兼容性、读出按序叠加的 patch 列表；`composeProfile` 把叠加结果与 bundle 树合并成最终插件配置，再交给 Loader 挂载。**叠加顺序固定且可预测：先 bundle，后用户，最后命令行/overlay**——后写者赢。
+| 问题 | 结论 | 证据 |
+|---|---|---|
+| profile 根文件叫什么 | `cordis.yml` | `apps/cli/src/profile-boot.ts:PROFILE_ROOT_FILENAME+0` |
+| bundle 怎么贡献配置 | 每个 bundle 的 `cordis.patch.yml` | `packages/bundle/base/cordis.patch.yml` |
+| 层序是什么 | `dsh.profile.bundles` 顺序 → 启动器 `--patch` 文件 → 用户自己的 `cordis.patch.yml` | `packages/boot/app-boot/src/profile.ts:loadProfile+0` |
+| 同名行谁赢 | 后写的层覆盖前面的层，按行 id 匹配 | `packages/bundle/base/cordis.patch.yml` 文件头注释 |
+| 配置项是合并还是替换 | 补丁**替换**该行的整个 `config`，不合并 | 同上 |
+| 有几种 bundle | 7 个：`base`、`headless`、`web-app`、`acp-app`、`sdk-app`、`sdk-minimal`、`sdk-preset` | `packages/bundle/` 目录 |
+| 某层解析不到怎么办 | 跳过并写 stderr，不中止启动 | `packages/boot/app-boot/src/profile.ts:loadProfile+0` |
 
-## 2. 配置分层总览
+**适用范围**：所有 `dsh --profile <name>` 启动。**不做什么**：不列某个具体 profile 的完整插件清单（取决于用户 `$DSH_HOME`）。
+
+---
+
+## 1. 生产视角：profile 如何变成配置树
+
+### 1.1 参与者与真实入口
+
+| 参与者 | 是谁 | 做什么 |
+|---|---|---|
+| profile | `$DSH_HOME/profiles/<name>/` | 提供 bundle 清单与用户补丁 |
+| bundle 包 | `@deepseek-ai/dsh-<mode>` | 提供 `cordis.patch.yml` |
+| `loadProfile` | `packages/boot/app-boot/src/profile.ts` | 按层读入并合成 |
+| `prepareProfilePatches` | `packages/boot/app-boot/src/index.ts` | 把补丁转成 Loader 可用的形态 |
+| Loader | `vendor/cordis-plugin-loader` | 按最终配置树激活插件 |
+
+前置条件：
+
+- profile 目录存在且含 `cordis.yml`（缺失时 `prepareProfile` 会从默认 profile 初始化）。
+- 每个 bundle 包可解析到（工作区依赖或已安装）。
+
+### 1.2 生产主流程图
 
 ```mermaid
 flowchart TD
-    subgraph layers["patch 叠加顺序 (readProfilePatches)"]
-        L1["① Bundle patches<br/>readBundlePatches"]
-        L2["② profile patch 文件<br/>patchPath"]
-        L3["③ home patch 文件<br/>PROFILE_PATCH_FILENAME"]
-        L4["④ overlayPaths<br/>loadOverlayPatches"]
-        L5["⑤ telemetry patch<br/>按环境解析"]
-    end
-    L1 --> L2 --> L3 --> L4 --> L5
-    L5 --> COMPOSE["composeProfile<br/>合并成 Profile"]
-    COMPOSE --> MOUNT["Loader 挂载插件树"]
+    A["dsh --profile <name>"] --> B["读 profiles/&lt;name&gt;/cordis.yml"]
+    B --> C["按 dsh.profile.bundles 顺序列 bundle"]
+    C --> D["逐个读 bundle 的 cordis.patch.yml"]
+    D --> E{"包可解析?"}
+    E -- 否 --> F["写 stderr 提示并跳过"]
+    E -- 是 --> G["加入层列表"]
+    F --> H
+    G --> H["追加启动器 --patch 层"]
+    H --> I["追加用户 profiles/&lt;name&gt;/cordis.patch.yml"]
+    I --> J["prepareProfilePatches 合成"]
+    J --> K["mountRootInclude 挂载"]
+    K --> L["Loader 按服务可用性激活"]
 ```
 
-`readProfilePatches`（`packages/boot/app-boot/src/profile-context.ts:readProfilePatches+0`）就是这五层的实现：**structuredClone 深拷贝后按序拼接**（补丁互相隔离，先复制再合并——不会出现某层 mutate 另一层）。任何一层文件缺失/不可读/不是 patch 列表都**直接抛错**——misconfiguration fails loud，不静默跳过。
+图注：
 
-## 3. Bundle：插件的分发单元
+- **E 是软失败**：单个 bundle 解析不到不会中止启动，只写 stderr 后跳过——这是为了让缺依赖的 profile 仍能起来。
+- **H 与 I 的顺序固定**：启动器层在用户层之前，所以用户层能覆盖启动器层。
+- **L 不看行序**：`cordis.patch.yml` 文件头明确写「Row order carries no load semantics」，激活由服务可用性驱动。
 
-Bundle 是「一组插件的安装单元」，由 `loadProfileDirectory`（`packages/boot/app-boot/src/profile.ts:loadProfileDirectory+0`）在一连串步骤里处理：
+### 1.3 输入、处理环节、输出
 
-1. **解析 Bundle 目录**：`resolveBundleDir` 从锚点定位安装位置；
-2. **平台断言**：`assertBundlePlatform`（`packages/boot/app-boot/src/bundle-platform.ts:assertBundlePlatform+0`）——bundle 声明的平台与当前不匹配时拒绝；
-3. **兼容性评估**：`evaluatePluginCompatibility` / `pluginCompatibilityWarning`——装的 bundle 与 DSH 版本不兼容时给出警告或拒绝；
-4. **退役 bundle 剔除**：`dropRetiredBundles`——已退役的 bundle 不再进树；
-5. **版本豁免**：`readProfileVersionExemptions`——显式豁免的插件跳过版本门禁。
+| 环节 | 输入 | 处理 | 输出 |
+|---|---|---|---|
+| profile 读取 | profile 名 | 定位目录、读 `cordis.yml` | bundle 清单 |
+| bundle 读取 | 每个 bundle 包 | 读 `cordis.patch.yml` | 一层补丁 |
+| 补丁合成 | 多层补丁 | 按 id 逐层覆盖 | 最终补丁列表 |
+| 配置树挂载 | 合成结果 | `mountRootInclude` | Loader 可见的树 |
+| 激活 | 配置树 | 按 `inject` 拓扑 | 运行中的服务图 |
 
-Bundle 自身的 patch 通过 `readBundlePatches`（`packages/boot/app-boot/src/profile-context.ts:readBundlePatches+0`）读出，作为叠加层的第一层——**bundle 的默认配置先于用户配置应用**，之后用户的 patch 层可以覆盖。
+### 1.4 业务分支、异常表现与边界
 
-## 4. cordis.yml 与 patch 语义
-
-cordis.yml 定义 profile 的**静态骨架**（哪些插件、初始顺序）；patch 层做**增量修正**（改配置、增删插件、禁用条目）。两者的解析规则：
-
-- `!!js` 表达式只在 plugin `config` 与 entry `disabled` 下求值，其余元数据保持字面量——条件组合改用 **overlay**（`--patch` 参数挂 overlay 文件）；
-- Raw/Web 模式的 bare 插件必须出现在其 resolver manifest 的 `dependencies` 里（`verify-cordis-config` 强制）；
-- 禁用插件不删条目，`disabled: true` 保留可恢复态——重载 HMR 时能区分「没挂」与「被禁用」。
-
-## 5. ESM 解析：插件树怎么被找到
-
-插件导入走 `ResolutionRouter`（`packages/boot/app-boot/src/profile-resolution/resolver.ts:EsmResolve+0` 一带）。它拦截 bare 导入：命中的交路由规则处理，未命中的交给 Node 原生解析，并保持「错误指向真实 importer」的语义（`throwWithImporter`）——**插件的 import 失败报错指向使用者文件，而不是 loader 内部**，这是排障友好的设计落点。
-
-## 6. 改动怎么生效
-
-| 改动 | 生效路径 | 注意 |
+| 情况 | 用户看到什么 | 代码行为 |
 |---|---|---|
-| cordis.yml 的 patch 层 | 重启 profile（Loader 树重挂） | 改静态骨架必须重启 |
-| 禁用某插件 | patch 设 `disabled: true` | 保留条目，可恢复 |
-| 插件 config | patch 或 cordis.yml | config 改动若在运行时注册需看插件自己是否支持热更新 |
-| bundle 升级 | bundle install 后重启 | 兼容性评估决定放行还是警告 |
-| 平台不匹配 | `assertBundlePlatform` 直接拒绝 | 不是 warn——平台不变量是硬的 |
+| profile 目录不存在 | 自动初始化，正常启动 | `prepareProfile` 复制默认 profile |
+| 某 bundle 包缺失 | stderr 一行 `skipping profile bundle "<name>": <reason>` | 跳过该层 |
+| 两个 bundle 配同一 id | 后层赢 | 按 id 覆盖 |
+| 用户补丁想改某行 | 直接写 `cordis.patch.yml` | 用户层最后应用 |
+| 某行 `disabled: !!js ...` | 条件成立才挂载 | 运行时求值 |
 
-## 7. 常见错误预期
+**「无此分支」说明**：配置层**没有**「部分合并 config」的语义——补丁替换整行 `config`，查证范围为 `base/cordis.patch.yml` 文件头注释。
 
-| 现象 | 真实原因 | 怎么确认 |
+### 1.5 一次真实启动的层序示例
+
+```
+dsh --profile headless "任务"
+```
+
+1. `cordis.yml` 列出 `dsh.profile.bundles`：假设为 `["base", "headless"]`。
+2. 读 `packages/bundle/base/cordis.patch.yml`：注册 `llm`、`session`、`session-log-deepseek` 等基础行。
+3. 读 `packages/bundle/headless/cordis.patch.yml`：
+   - 改 `system-prompt` 的 `personaPrefix`；
+   - 把 `agent-preset-registry` 从 disabled 改为启用；
+   - 插入 `headless-startup` 与 `headless-runner` 两行。
+4. 读用户自己的 `profiles/headless/cordis.patch.yml`（若有）。
+5. `prepareProfilePatches` 合成，`mountRootInclude` 挂载，Loader 激活。
+6. 用户看到 `headless-runner` 开始消费任务文本。
+
+---
+
+## 2. 开发视角：代码怎样实现
+
+### 2.1 实现地图
+
+| 层次 | 文件 | 符号 | 职责 |
+|---|---|---|---|
+| profile 常量 | `apps/cli/src/profile-boot.ts` | `PROFILE_ROOT_FILENAME+0` | 定义 `cordis.yml` |
+| profile 初始化 | `apps/cli/src/profile-boot.ts` | `prepareProfile+0` | 缺失时从默认复制 |
+| profile 加载 | `packages/boot/app-boot/src/profile.ts` | `loadProfile+0` | 按层合成 |
+| 补丁转换 | `packages/boot/app-boot/src/index.ts` | `prepareProfilePatches` | 转成 Loader 形态 |
+| base bundle | `packages/bundle/base/cordis.patch.yml` | — | 共享核心行 |
+| headless bundle | `packages/bundle/headless/cordis.patch.yml` | — | 一次性任务模式 |
+
+### 2.2 技术前置条件
+
+- **层序是语义**：`dsh.profile.bundles` 的数组顺序决定覆盖优先级。
+- **按 id 匹配**：补丁不是按文件位置，而是按行的 `id`。
+- **`config` 整体替换**：不能靠补丁做「只改一个字段」。
+
+### 2.3 真实调用链
+
+| 调用方 | 关系 | 被调用方 | 触发与输入 | 返回与后续 | 错误与副作用 |
+|---|---|---|---|---|---|
+| `runProfile` | 调用 | `loadProfile` | profile 名与上下文 | 合成后的 profile | 缺失 bundle 跳过并写 stderr |
+| `loadProfile` | 读 | 各 bundle 的 `cordis.patch.yml` | 包名 | 一层补丁 | 包解析失败跳过 |
+| `runProfile` | 调用 | `boot` | 合成结果作为补丁 | `Context` | 见 01 |
+| `boot` | 调用 | `mountRootInclude` | 补丁列表 | 挂载结果 | 见 01 |
+
+### 2.4 开发实现图
+
+```mermaid
+flowchart LR
+    subgraph CLI["apps/cli"]
+        PB["profile-boot.ts: runProfile+0"]
+        PP["profile-boot.ts: prepareProfile+0"]
+        FN["profile-boot.ts: PROFILE_ROOT_FILENAME+0"]
+    end
+    subgraph BOOT["packages/boot/app-boot"]
+        LP["profile.ts: loadProfile+0"]
+        PPP["index.ts: prepareProfilePatches"]
+        MRI["index.ts: mountRootInclude+0"]
+    end
+    subgraph BUNDLES["packages/bundle"]
+        B["base/cordis.patch.yml"]
+        H["headless/cordis.patch.yml"]
+        W["web-app/cordis.patch.yml"]
+    end
+    PB --> PP
+    PB --> LP
+    LP --> B
+    LP --> H
+    LP --> W
+    PB --> PPP
+    PPP --> MRI
+```
+
+图注：
+
+- `loadProfile` 是唯一读 bundle 补丁的地方。
+- `prepareProfilePatches` 与 `mountRootInclude` 都在 `boot` 之前或之中，属于「把补丁交给 Loader」的两步。
+- `PROFILE_ROOT_FILENAME` 只是常量，改动它等于改所有 profile 的目录约定。
+
+### 2.5 关键分支与失败处理
+
+```mermaid
+flowchart TD
+    A["profile 目录"] --> B{"cordis.yml 存在?"}
+    B -- 否 --> C["prepareProfile 从默认复制"]
+    B -- 是 --> D["读 bundles 清单"]
+    C --> D
+    D --> E{"逐个 bundle 可解析?"}
+    E -- 否 --> F["stderr 提示并跳过该层"]
+    E -- 是 --> G["加入层列表"]
+    F --> H["继续下一层"]
+    G --> H
+    H --> I{"还有层?"}
+    I -- 是 --> E
+    I -- 否 --> J["合成 + 挂载"]
+```
+
+**软失败的价值**：跳过而非中止，让「装了新 bundle 但没装它的依赖」不会把整个 profile 打死；代价是配置可能不完整，只能从 stderr 发现。
+
+### 2.6 函数级细节：从命令行到插件树的六个函数
+
+启动配置这条链路由六个函数串成，每个只负责一段。改配置行为时先在这里定位。
+
+| 函数 | 锚点 | 输入 → 输出 | 关键行为 |
+|---|---|---|---|
+| `runCli` | `apps/cli/src/bin.ts:runCli+0` | 进程参数 → 无 | CLI 总入口，解析后转给 `runProfile` |
+| `runProfile` | `apps/cli/src/profile-boot.ts:runProfile+0` | profile 名 + 选项 → `{ ctx, shutdown }` | 解析 profile 目录、装代理（`installProxyFromEnvironment`）、调 `boot`、注册关停 |
+| `resolveConfigPath` | `packages/boot/app-boot/src/index.ts:resolveConfigPath+0` | 相对路径 → 绝对路径 | `replay` 快照模式把 `cordis.yml` 换成 `cordis.snapshot.yml` |
+| `loadOptionalPatches` | `packages/boot/app-boot/src/index.ts:loadOptionalPatches+0` | 文件路径 → `PatchOptions[] \| undefined` | 只吞 `ENOENT` |
+| `loadOverlayPatches` | `packages/boot/app-boot/src/index.ts:loadOverlayPatches+0` | 文件路径 → `PatchOptions[]` | 缺失直接抛，因为文件被点名 |
+| `prepareProfilePatches` | `packages/boot/app-boot/src/compatibility-preflight.ts:prepareProfilePatches+0` | 补丁列表 → Loader 形态 | **必须在根 `include` 导入任何插件之前**完成 |
+
+`PROFILE_ROOT_FILENAME`（`apps/cli/src/profile-boot.ts:PROFILE_ROOT_FILENAME+0`）是常量 `'cordis.yml'`——profile 根文件名只在这里定义，其它地方一律引用它，不要写字面量。
+
+诊断用的 `renderConfigDump`（`packages/boot/app-boot/src/index.ts:renderConfigDump+0`）值得一提：它把「基础配置 + 各层补丁」合成一份带来源注释的 YAML。它的合成算法与 `boot()` 用的是**同一个** `applyEntryPatches`，所以 dump 出来看到的就是启动时真正生效的配置——这是排障时最可靠的一份证据，比读多份补丁文件自己脑补叠加结果要准。
+
+### 2.7 必须保持的规则
+
+1. **层序即优先级**：不要重排 `dsh.profile.bundles` 数组。
+2. **按 id 定位行**：新增补丁必须引用已存在的行 id 或显式 `insert`。
+3. **`config` 整体替换**：需要合并语义时必须在插件内部实现。
+4. **行序无语义**：不要依赖 `cordis.patch.yml` 里的书写顺序。
+5. **跳过要留痕**：任何跳过必须写 stderr，不能静默。
+
+---
+
+## 3. 验证、缺口与后续修改
+
+### 3.1 代码回核记录
+
+| 结论 | 锚点 | 状态 |
 |---|---|---|
-| 改了 cordis.yml 没生效 | 静态骨架只在启动时读 | 重启 profile |
-| 用户 patch 盖住了 bundle 默认 | 叠加顺序固定：bundle 在前 | 查 `readProfilePatches` 顺序 |
-| 插件 import 报错指错文件 | 未干预的导入保持原 importer 语义 | 看 ResolutionRouter 的 restoreImporter |
-| bundle 装不上 | 平台断言或版本兼容拒绝 | `assertBundlePlatform` / `evaluatePluginCompatibility` 日志 |
-| `--patch` overlay 不生效 | overlay 必须是 patch 列表，否则抛错 | `loadOverlayPatches` 校验 |
+| profile 根文件是 `cordis.yml` | `apps/cli/src/profile-boot.ts:PROFILE_ROOT_FILENAME+0` | 已回核 |
+| 7 个 bundle | `packages/bundle/` 目录 | 已回核 |
+| 补丁按层覆盖 | `packages/bundle/base/cordis.patch.yml` 文件头 | 已回核 |
+| 缺失 bundle 跳过 | `packages/boot/app-boot/src/profile.ts:loadProfile+0` | 已回核 |
+| 行序无语义 | `packages/bundle/base/cordis.patch.yml` 文件头 | 已回核 |
 
-## 8. 隐式知识：读这段代码必须知道的
+### 3.2 已知缺口
 
-1. **叠加顺序是协议，不是实现细节**：bundle → profile → home → overlay → telemetry，任何依赖「某层先赢」的调试思路都先对照这个顺序。
-2. **patch 是深拷贝后再合并**：读配置时不会互相污染；写补丁文件时也不需要担心加载顺序副作用。
-3. **禁用 ≠ 删除**：disabled 条目留在树里，重载时保持身份——这是 HMR 安全的基石。
-4. **misconfiguration fails loud**：缺文件、坏格式、平台不匹配全部拒绝启动；「配置错但能跑」在这套体系里不存在。
-5. **`!!js` 的作用域极窄**：只有 config 与 disabled 两处可求值，扩作用域会引发注入面问题，别当成通用模板引擎。
+| 缺口 | 原因 | 影响 |
+|---|---|---|
+| 各 bundle 的完整行清单 | 取决于 profile，且会随版本变化 | 本文只给机制，不抄行清单 |
+| `skippedBundles` 的判定细节 | 未读 `profile.ts` 全部 | 跳过原因分类待补 |
 
-## 9. 文件索引（本篇引用过的地方）
+### 3.3 修改联动清单
 
-- `packages/boot/app-boot/src/profile-context.ts:readProfilePatches+0` — 五层 patch 叠加
-- `packages/boot/app-boot/src/profile-context.ts:readBundlePatches+0` — bundle patch 读取
-- `packages/boot/app-boot/src/profile.ts:loadProfileDirectory+0` — bundle 扫描/平台断言/兼容性总入口
-- `packages/boot/app-boot/src/bundle-platform.ts:assertBundlePlatform+0` — 平台断言
-- `apps/cli/src/profile-boot.ts:runProfile+0` — profile 启动总入口（01 篇已锚）
-- `apps/cli/src/profile-boot.ts:composeProfile+0` — 叠加结果合并（01 篇已锚）
-- `packages/boot/app-boot/src/profile-resolution/resolver.ts:EsmResolve+0` — 插件导入解析
-- 交叉引用：01 篇的「配置段」、06 篇的「验证方式」
+动这块前必查：
+
+1. `packages/bundle/base/cordis.patch.yml` — 新增基础行会影响所有 base-backed profile。
+2. `packages/bundle/<mode>/cordis.patch.yml` — 模式专属行不应写进 base。
+3. `packages/boot/app-boot/src/profile.ts:loadProfile+0` — 层序改动会静默改变所有 profile 行为。
+4. `docs/AGENTS.md` 与 `docs/architecture.md` — 启动与配置属该文档范围。
+
+---
+
+*生成时间：2026-12-18 | 代码基准：当前分支工作区磁盘状态 | 完整模式 v2.0（全库实测重写）*

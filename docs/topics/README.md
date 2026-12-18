@@ -24,5 +24,8 @@
 | [语言服务专题.md](语言服务专题.md) | `ctx.lsp` seam、lsp-stdio stdio provider、四操作归一化、单工作区单实例串行化与崩溃恢复、扩展名路由 | 想懂「模型怎么查定义/引用/实现/悬停」从这进 |
 | [计算机使用专题.md](计算机使用专题.md) | 单方法分派 `cua`（25 方法）、原生 helper Unix 域套接字 JSONL 协议、三层权限、`NativeError` 码与取消重命名 | 想懂「模型怎么看并操作桌面」从这进 |
 | [浏览器工具专题.md](浏览器工具专题.md) | `BrowserUseRegistry` 独占单槽注册、MCP launch/attach 双模式、SessionResources 独占与 `BROWSER_LOCKED`、四 provider 配置键 | 想懂「模型怎么控浏览器、独占/attach 差在哪」从这进 |
+| [Web客户端与UI架构专题.md](Web客户端与UI架构专题.md) | 客户端分层与槽注册、`client/store` 与派生的五个 props 面、`rpcId` 双向协议、Session 事件流与通知发布、样式令牌与响应式 | 想懂「浏览器里的界面是怎么拼出来、数据怎么流进组件」从这进 |
+| [技能与文档专题.md](技能与文档专题.md) | 技能根扫描与 `SKILL.md` 解析、`SkillRegistry` 分层候选、`tool-skill` 注入、Office 文档工具族与 Typert 类型投影 | 想懂「技能和文档能力怎么被模型用起来」从这进 |
+| [遥测与反馈专题.md](遥测与反馈专题.md) | OTel 导出与匿名身份、宿主环境采集、`ProductTelemetry` 上报点、会话级与消息级反馈写入 | 想懂「运行数据往哪去、反馈怎么落盘」从这进 |
 
 配套导航：[docs/sourceReader/README.md](../sourceReader/README.md) — 分层文档库入口（01–07 篇 + 学习路径）。

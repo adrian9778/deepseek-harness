@@ -1,7 +1,9 @@
 # Web访问专题 · web seam（WebRuntime 供应商选择）、search/fetch providers、tool-web 工具层
 
 > 层级：专题（跨层深度内容，配合 `docs/sourceReader/` 01–07 分层导航使用）
+
 > 范围：讲透 web 族——**seam** `@deepseek-ai/dsh-web`（`packages/web/web`：`WebRuntime` 服务、执行时供应商选择规则、search/fetch 请求与结果词汇、`WebFetchBody` 闭包联合）；**providers** `web-fetch-http`（本机 HTTP(S) 拉取：URL 策略、同源重定向、字节与时间上限、解码）与 `web-deepseek-api`（DeepSeek Search/Fetch API：凭证归组、每秒限流）与 `web-search-deepseek`（DeepSeek Messages 原生 `web_search` 服务器工具）与 `web-deepseek-api` 共用的 `dsh-deepseek-auth`；**模型面** `@deepseek-ai/dsh-tool-web`（`web_search`/`web_fetch`：schema、上限、HTML→Markdown 转换、截断、卡片 meta）。工具注册与提示词见 [`工具系统专题`](./工具系统专题.md)；凭证 seam 见 [`设置凭证与交互专题`](./设置凭证与交互专题.md)。
+
 > 读完能回答：`web_search`/`web_fetch` 什么时候对模型可见、什么时候只是「可见但执行报错」？一次搜索到底走哪个 provider（配置项、模型路由偏好、单可用自动选、歧义/不可用四类错误）？`available()` 与 `ready()` 差在哪、为什么「选择失败」反而回答 true？本机 fetch 为什么拒绝跨源重定向、URL 里带账号密码会怎样、Content-Length 超上限与流式超限的处理为什么不同？DeepSeek 的两套 search（Search API vs Messages 原生工具）各花什么钱、凭证怎么选（auto 跟着对话最近一次模型请求的路由）？`searchRequestsPerSecond` 的等待算不算在调用方超时里？HTML 转 Markdown 深度为什么封顶 512、截断脚注怎么保证「卡片与模型看到的文字一致」？
 
 ---
@@ -69,7 +71,7 @@ flowchart TD
 | `packages/web/web/src/types.ts` | 208 | 词汇：`WebSearchRequest/Result/Source`、`WebFetchRequest/Result`、`WebFetchBody` 闭包联合、`WebSearchProvider/WebFetchProvider`、`WebProviderInfo/List`、`WebError` |
 | `packages/web/web-fetch-http/src/policy.ts` | 125 | 网络无关的纯策略：URL 解析与限制、同源判定、Content-Type 分类、charset 解析与 decoder 选择 |
 | `packages/web/web-fetch-http/src/provider.ts` | 261 | `HttpFetchProvider`：重定向循环、单次请求、读取与字节封顶、解码 |
-| `packages/web/web-fetch-http/src/transport*.ts` | — | 传输失败归类（`classifyTransportFailure`） |
+| `packages/web/web-fetch-http/src/transport-failure.ts` | — | 传输失败归类（`classifyTransportFailure`） |
 | `packages/web/web-deepseek-api/src/index.ts` | 340 | 注册 `deepseek-search-api` / `deepseek-fetch-api` 两 provider；配置；凭证归组解析（`resolveTarget+0` 等） |
 | `packages/web/web-deepseek-api/src/search.ts` | 167 | `DeepSeekSearchApiProvider`：响应映射、每秒窗口限流、abortable delay |
 | `packages/web/web-deepseek-api/src/fetch.ts` | — | `DeepSeekFetchApiProvider` |
@@ -84,7 +86,56 @@ flowchart TD
 
 ## 3. seam 契约（packages/web/web）
 
-### 3.1 配置与选择规则
+### 3.1 锚点总表
+
+| # | 符号锚点 | 所在文件 | 行区间 | 说明 |
+|---|---|---|---|---|
+| 1 | `packages/web/web/src/index.ts:WebRuntimeConfig+0` | packages/web/web/src/index.ts | 77–85 | seam 配置：searchProvider / fetchProvider 两个 Volatile 字段 |
+| 2 | `packages/web/web/src/index.ts:searchReady+0` | packages/web/web/src/index.ts | 220–220 | search 可见性谓词；选择失败时返回 true |
+| 3 | `packages/web/web/src/index.ts:selectSearchProvider+0` | packages/web/web/src/index.ts | 229–229 | 执行时 search 供应商选择（配置 pin → 路由偏好 → 单可用自动选） |
+| 4 | `packages/web/web/src/index.ts:fetchReady+0` | packages/web/web/src/index.ts | 261–261 | fetch 可见性谓词 |
+| 5 | `packages/web/web/src/index.ts:selectFetchProvider+0` | packages/web/web/src/index.ts | 266–266 | 执行时 fetch 供应商选择（无路由偏好，只有 configured） |
+| 6 | `packages/web/web/src/types.ts:WebSearchProvider+0` | packages/web/web/src/types.ts | 126–148 | search provider 接口：id / available() / ready?() / search() |
+| 7 | `packages/web/web/src/types.ts:WebFetchProvider+0` | packages/web/web/src/types.ts | 154–176 | fetch provider 接口 |
+| 8 | `packages/web/web-fetch-http/src/policy.ts:parseFetchUrl+0` | packages/web/web-fetch-http/src/policy.ts | 26–26 | 拒非 http(s) 与 URL 内嵌账号密码 |
+| 9 | `packages/web/web-fetch-http/src/policy.ts:validateFetchUrl+0` | packages/web/web-fetch-http/src/policy.ts | 50–50 | 长度 ≤2048 + parseFetchUrl |
+| 10 | `packages/web/web-fetch-http/src/policy.ts:isSameOrigin+0` | packages/web/web-fetch-http/src/policy.ts | 65–65 | scheme + hostname + port 相同 |
+| 11 | `packages/web/web-fetch-http/src/policy.ts:classifyContentType+0` | packages/web/web-fetch-http/src/policy.ts | 78–78 | → 'html' / 'text' / undefined |
+| 12 | `packages/web/web-fetch-http/src/policy.ts:parseCharset+0` | packages/web/web-fetch-http/src/policy.ts | 92–92 | 从 Content-Type 抽 charset |
+| 13 | `packages/web/web-fetch-http/src/policy.ts:decoderForCharset+0` | packages/web/web-fetch-http/src/policy.ts | 107–107 | 按 charset 选 TextDecoder |
+| 14 | `packages/web/web-fetch-http/src/provider.ts:HttpFetchProvider+0` | packages/web/web-fetch-http/src/provider.ts | 34–228 | 本机 HTTP(S) provider（id `http`） |
+| 15 | `packages/web/web-fetch-http/src/provider.ts:followAndRead+0` | packages/web/web-fetch-http/src/provider.ts | 66–66 | `redirect: 'manual'` 自己跟、每跳重新 validateFetchUrl |
+| 16 | `packages/web/web-fetch-http/src/provider.ts:requestOnce+0` | packages/web/web-fetch-http/src/provider.ts | 113–113 | 单次 GET + 头部 + signal |
+| 17 | `packages/web/web-fetch-http/src/provider.ts:readBody+0` | packages/web/web-fetch-http/src/provider.ts | 128–128 | 先 classifyContentType 再封顶读取 |
+| 18 | `packages/web/web-fetch-http/src/provider.ts:readCapped+0` | packages/web/web-fetch-http/src/provider.ts | 174–174 | Content-Length 已知超限立即拒；流式超限裁断 |
+| 19 | `packages/web/web-fetch-http/src/transport-failure.ts:classifyTransportFailure+0` | packages/web/web-fetch-http/src/transport-failure.ts | 78–78 | 传输失败归类成结构化 WebError |
+| 20 | `packages/web/web-deepseek-api/src/index.ts:resolveTarget+0` | packages/web/web-deepseek-api/src/index.ts | 164–164 | 凭证归组：endpoint + key/account 选择 |
+| 21 | `packages/web/web-deepseek-api/src/search.ts:DeepSeekSearchApiProvider+0` | packages/web/web-deepseek-api/src/search.ts | 70–135 | `deepseek-search-api` provider、每秒滑窗限流 |
+| 22 | `packages/web/web-deepseek-api/src/search.ts:mapSearchResponse+0` | packages/web/web-deepseek-api/src/search.ts | 48–48 | API 响应 → WebSearchResult |
+| 23 | `packages/web/web-deepseek-api/src/search.ts:boundedQuestion+0` | packages/web/web-deepseek-api/src/search.ts | 158–158 | ori_question 截到 128 字符 |
+| 24 | `packages/web/web-deepseek-api/src/fetch.ts:DeepSeekFetchApiProvider+0` | packages/web/web-deepseek-api/src/fetch.ts | 28–60 | `deepseek-fetch-api` provider |
+| 25 | `packages/web/web-deepseek-api/src/transport.ts:searchEndpointError+0` | packages/web/web-deepseek-api/src/transport.ts | 257–259 | 非 JSON / 畸形错误体的通用叙述（命名 endpoint + 配置指引） |
+| 26 | `packages/web/web-deepseek-api/src/transport.ts:searchAborted+0` | packages/web/web-deepseek-api/src/transport.ts | 362–362 | abort 判定 |
+| 27 | `packages/web/web-search-deepseek/src/provider.ts:DeepSeekSearchProvider+0` | packages/web/web-search-deepseek/src/provider.ts | 200–360 | `deepseek-official`：Messages 原生 `web_search_20250305` |
+| 28 | `packages/web/tool-web/src/search.ts:parseSearchArgs+0` | packages/web/tool-web/src/search.ts | 53–56 | queries / maxResults 上限校验 |
+| 29 | `packages/web/tool-web/src/search.ts:formatSearchOutput+0` | packages/web/tool-web/src/search.ts | 87–87 | 模型可见文本格式 |
+| 30 | `packages/web/tool-web/src/search.ts:presentSearchCall+0` | packages/web/tool-web/src/search.ts | 117–117 | 调用侧卡片呈现 |
+| 31 | `packages/web/tool-web/src/search.ts:searchMetaFromValue+0` | packages/web/tool-web/src/search.ts | 188–188 | 从结果值抽卡片 meta |
+| 32 | `packages/web/tool-web/src/search.ts:searchMetaFromResult+0` | packages/web/tool-web/src/search.ts | 214–214 | 从 provider 结果抽卡片 meta |
+| 33 | `packages/web/tool-web/src/search.ts:presentSearchResult+0` | packages/web/tool-web/src/search.ts | 239–239 | 结果侧卡片呈现 |
+| 34 | `packages/web/tool-web/src/search.ts:applyWebSearchTool+0` | packages/web/tool-web/src/search.ts | 349–356 | `web_search` 工具注册入口 |
+| 35 | `packages/web/tool-web/src/fetch.ts:parseFetchArgs+0` | packages/web/tool-web/src/fetch.ts | 108–108 | 无 timeout 参数：调用 budget 是唯一超时来源 |
+| 36 | `packages/web/tool-web/src/fetch.ts:exceedsConversionDepth+0` | packages/web/tool-web/src/fetch.ts | 158–158 | HTML 嵌套深度 > 512 先扫、超限正文省略 |
+| 37 | `packages/web/tool-web/src/fetch.ts:renderBody+0` | packages/web/tool-web/src/fetch.ts | 244–244 | HTML→Markdown（domino + turndown） |
+| 38 | `packages/web/tool-web/src/fetch.ts:computeFetchOutput+0` | packages/web/tool-web/src/fetch.ts | 330–330 | 输出封顶 + 截断脚注追加判定 |
+| 39 | `packages/web/tool-web/src/fetch.ts:formatFetchOutput+0` | packages/web/tool-web/src/fetch.ts | 348–348 | 最终文本组装 |
+| 40 | `packages/web/tool-web/src/fetch.ts:presentFetchCall+0` | packages/web/tool-web/src/fetch.ts | 358–358 | 调用侧卡片呈现 |
+| 41 | `packages/web/tool-web/src/fetch.ts:fetchMetaFromValue+0` | packages/web/tool-web/src/fetch.ts | 394–394 | `{url, statusCode, truncated}` meta |
+| 42 | `packages/web/tool-web/src/fetch.ts:fetchMetaFromResult+0` | packages/web/tool-web/src/fetch.ts | 406–406 | provider-only truncated 并入 meta |
+| 43 | `packages/web/tool-web/src/fetch.ts:presentFetchResult+0` | packages/web/tool-web/src/fetch.ts | 425–425 | 结果侧卡片呈现 |
+| 44 | `packages/web/tool-web/src/fetch.ts:applyWebFetchTool+0` | packages/web/tool-web/src/fetch.ts | 452–452 | `web_fetch` 工具注册入口 |
+
+### 3.2 配置与选择规则
 
 `packages/web/web/src/index.ts:WebRuntimeConfig+0`：两个字段都是 `Volatile<string | undefined>`——`searchProvider`、`fetchProvider`。每次操作读当前值 ⇒ Settings 改动下一次调用生效，不重装服务。**运维覆盖必须喂同一组字段**：`$DSH_WEB_SEARCH_PROVIDER` / `$DSH_WEB_FETCH_PROVIDER` 等价于配置项（`this.searchProviderEnv`），不是隐藏的优先级链。
 
@@ -100,11 +151,11 @@ flowchart TD
 | 未配置、多个 usable | `WEB_PROVIDER_AMBIGUOUS`（消息里列出 ids 并建议显式配置） |
 | 未配置、零 usable | `WEB_PROVIDER_UNAVAILABLE` |
 
-### 3.2 两个就绪谓词
+### 3.3 两个就绪谓词
 
 `packages/web/web/src/index.ts:searchReady+0` / `packages/web/web/src/index.ts:fetchReady+0` → 私有 `selectedProviderReady`：调用 selection；**selection 抛 ⇒ 返回 true**（注释：操作被真正调用时会surface同一个失败）；provider 没有 `ready()` ⇒ 视为 ready；否则返回 provider 的答案。两个谓词都不做网络调用。这就是 tool-web 的工具可见性判据。
 
-### 3.3 provider 接口与结果词汇
+### 3.4 provider 接口与结果词汇
 
 `WebSearchProvider` / `WebFetchProvider`（`packages/web/web/src/types.ts`）：`id`（能力种类内唯一）、可选 `title`、可选 `description: LocalizedText`（provider 选择器展示「适合什么、花什么钱」）、`available()`（廉价本地检查，禁网络）、可选 `ready?(llmProvider)`（只查配置，禁网络，省略即 ready）、`search/fetch(request, signal)`。
 

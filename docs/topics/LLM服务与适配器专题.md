@@ -2,7 +2,7 @@
 
 # LLM 服务与适配器专题：一次模型调用从路由到流式回传
 
-> 代码基准：adrian@82cdcf3（工作区干净）；核实日期：2026-12-16；范围：`packages/llm/*`（`llm` 服务接口 + `llm-deepseek`/`llm-mock`/`llm-pi-ai` 等适配器）。本文是 02 篇「一次真实对话」里 `prepareCall`/`stream` 环节的**深化**：讲清路由、适配器注册、prepareCall 冻结、流式协议与错误归一。
+> 代码基准：当前分支工作区磁盘状态（工作区干净）；核实日期：2026-12-16；范围：`packages/llm/*`（`llm` 服务接口 + `llm-deepseek`/`llm-mock`/`llm-pi-ai` 等适配器）。本文是 02 篇「一次真实对话」里 `prepareCall`/`stream` 环节的**深化**：讲清路由、适配器注册、prepareCall 冻结、流式协议与错误归一。
 
 ## 0. 结论速览
 
@@ -214,9 +214,47 @@ DeepSeekAdapter.generate(options, connection)                           packages
 
 ## 3. 证据、缺口与源码索引
 
-- **锚点已验证**：`packages/llm/llm/src/index.ts:LlmRuntime+0`（decl L336）、`:prepareCall+0`（L955）、`:resolveCallWithInfo+0`（L907）、`:adapterFailureChunk+0`（L1183）、`packages/llm/llm/src/error.ts:LLM_FAILURE_CODES+0`（L17）、`packages/llm/llm/src/types.ts:StreamChunk+0`（L496）、`packages/llm/llm-deepseek/src/adapter.ts:DeepSeekAdapter+0`（L50）、`packages/llm/llm-deepseek/src/adapter.ts:DeepSeekAdapter.generate+0`（L70）、`packages/llm/llm-deepseek/src/adapter.ts:DeepSeekAdapter.request+0`（L96）。
-- **缺口**：`registerAdapter`/`commitRoutes` 的原子提交细节（`packages/llm/llm/src/index.ts:LlmRuntime.registerAdapter+0`/`packages/llm/llm/src/index.ts:LlmRuntime.commitRoutes+0`）本文只给结论，未展开注册事务；`discoverModels`/`remoteDiscoverModels`（GUI 模型目录）未展开；`llm/stream` 水瀑的具体 listener（replay/retry 策略插件）在其它篇。
-- **源码索引**：见 §2.1 实现地图。
+### 3.1 锚点总表
+
+| # | 符号锚点 | 所在文件 | 行区间 | 说明 |
+|---|---------|---------|-------|------|
+| 1 | packages/llm/llm/src/index.ts:LlmRuntime+0 | packages/llm/llm/src/index.ts | 337–1231 | LLM 核心服务类 |
+| 2 | packages/llm/llm/src/index.ts:LlmAdapter+0 | packages/llm/llm/src/index.ts | 184–251 | 适配器接口 |
+| 3 | packages/llm/llm/src/index.ts:LlmRuntime.registerAdapter+0 | packages/llm/llm/src/index.ts | 381–394 | 注册适配器 |
+| 4 | packages/llm/llm/src/index.ts:LlmRuntime.commitRoutes+0 | packages/llm/llm/src/index.ts | 450–461 | 原子路由提交 |
+| 5 | packages/llm/llm/src/index.ts:LlmRuntime.retryPolicy+0 | packages/llm/llm/src/index.ts | 432–434 | 重试策略 |
+| 6 | packages/llm/llm/src/index.ts:LlmRuntime.prepareCall+0 | packages/llm/llm/src/index.ts | 955–985 | 冻结调用准备 |
+| 7 | packages/llm/llm/src/index.ts:LlmRuntime.resolveCallWithInfo+0 | packages/llm/llm/src/index.ts | 907–929 | 解析模型信息 |
+| 8 | packages/llm/llm/src/index.ts:LlmRuntime.normalizeModelInfo+0 | packages/llm/llm/src/index.ts | 862–882 | 标准化模型元数据 |
+| 9 | packages/llm/llm/src/index.ts:LlmRuntime.adapterFailureChunk+0 | packages/llm/llm/src/index.ts | 1183–1186 | 适配器失败块 |
+| 10 | packages/llm/llm/src/index.ts:LlmRuntime.forAdapter+0 | packages/llm/llm/src/index.ts | 471–479 | 适配器查询 |
+| 11 | packages/llm/llm/src/types.ts:StreamChunk+0 | packages/llm/llm/src/types.ts | 496–546 | 流式块类型 |
+| 12 | packages/llm/llm/src/types.ts:ToolUpdate+0 | packages/llm/llm/src/types.ts | 100–128 | 工具更新块 |
+| 13 | packages/llm/llm/src/error.ts:LLM_FAILURE_CODES+0 | packages/llm/llm/src/error.ts | 17–31 | 错误码枚举 |
+| 14 | packages/llm/llm/src/error.ts:EMPTY_RESPONSE_CODE+0 | packages/llm/llm/src/error.ts | 33–33 | 空响应错误码 |
+| 15 | packages/llm/llm/src/error.ts:isContextWindowExceededError+0 | packages/llm/llm/src/error.ts | 104–106 | 上下文溢出判定 |
+| 16 | packages/llm/llm/src/error.ts:isQuotaExceededError+0 | packages/llm/llm/src/error.ts | 108–110 | 配额溢出判定 |
+| 17 | packages/llm/llm/src/index.ts:isContextWindowExceededError+0 | packages/llm/llm/src/index.ts | 1205–1207 | 上下文溢出（LlmRuntime 侧）|
+| 18 | packages/llm/llm-deepseek/src/adapter.ts:DeepSeekAdapter+0 | packages/llm/llm-deepseek/src/adapter.ts | 50–284 | DeepSeek 适配器 |
+| 19 | packages/llm/llm-deepseek/src/adapter.ts:DeepSeekAdapter.generate+0 | packages/llm/llm-deepseek/src/adapter.ts | 70–137 | DeepSeek 生成流 |
+| 20 | packages/llm/llm-deepseek/src/adapter.ts:DeepSeekAdapter.request+0 | packages/llm/llm-deepseek/src/adapter.ts | 96–156 | DeepSeek HTTP 请求 |
+| 21 | packages/llm/llm-openai-compatible/src/adapter.ts:OpenAICompatibleAdapter+0 | packages/llm/llm-openai-compatible/src/adapter.ts | 45–339 | OpenAI 兼容适配器 |
+| 22 | packages/llm/llm-openai-compatible/src/adapter.ts:OpenAICompatibleAdapter.generate+0 | packages/llm/llm-openai-compatible/src/adapter.ts | 68–177 | OpenAI 兼容生成流 |
+| 23 | packages/llm/llm-openai-compatible/src/adapter.ts:OpenAICompatibleAdapter.request+0 | packages/llm/llm-openai-compatible/src/adapter.ts | 92–170 | OpenAI 兼容 HTTP 请求 |
+| 24 | packages/llm/llm-anthropic/src/adapter.ts:AnthropicAdapter+0 | packages/llm/llm-anthropic/src/adapter.ts | 48–361 | Anthropic 适配器 |
+| 25 | packages/llm/llm-anthropic/src/adapter.ts:AnthropicAdapter.generate+0 | packages/llm/llm-anthropic/src/adapter.ts | 75–181 | Anthropic 生成流 |
+| 26 | packages/llm/llm-anthropic/src/adapter.ts:AnthropicAdapter.request+0 | packages/llm/llm-anthropic/src/adapter.ts | 103–180 | Anthropic HTTP 请求 |
+| 27 | packages/llm/llm-pi-ai/src/adapter.ts:PiAiAdapter+0 | packages/llm/llm-pi-ai/src/adapter.ts | 21–258 | PiAI 适配器 |
+| 28 | packages/llm/llm-pi-ai/src/adapter.ts:PiAiAdapter.generate+0 | packages/llm/llm-pi-ai/src/adapter.ts | 36–97 | PiAI 生成流 |
+| 29 | packages/llm/llm-pi-ai/src/adapter.ts:PiAiAdapter.request+0 | packages/llm/llm-pi-ai/src/adapter.ts | 62–118 | PiAI 请求方法 |
+| 30 | packages/llm/llm-gateway/src/index.ts:parseSse+0 | packages/llm/llm-gateway/src/index.ts | 207–254 | SSE 解析函数 |
+| 31 | packages/llm/llm-gateway/src/index.ts:normalizeGatewayModel+0 | packages/llm/llm-gateway/src/index.ts | 77–89 | Gateway 模型标准化 |
+
+### 3.2 缺口
+
+- `registerAdapter`/`commitRoutes` 的原子提交细节本文只给结论，未展开注册事务。
+- `discoverModels`/`remoteDiscoverModels`（GUI 模型目录）未展开。
+- `llm/stream` 水瀑的具体 listener（replay/retry 策略插件）在其它篇。
 
 ## 4. 术语表（大白话解释）
 
